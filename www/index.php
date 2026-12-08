@@ -9,7 +9,7 @@
 <body>
     <header>
         <h1>Сервис для личных заметок</h1>
-    </header>
+    </header> 
 
     <main>
          
