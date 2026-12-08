@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" xmlns:bx="https://boxy-svg.com">
+  <bx:title>favicon</bx:title>
+  <rect width="32" height="32" rx="5.397" fill="#4B0BB8" ry="5.397"></rect>
+  <path d="M 5.59 8.772 L 17.631 3.308 C 18.894 2.709 20.397 3.249 21.001 4.521 L 27.53 19.006 C 28.122 20.281 27.59 21.803 26.332 22.411 L 14.289 27.877 C 13.029 28.474 11.527 27.934 10.922 26.663 L 4.39 12.178 C 3.797 10.902 4.333 9.382 5.59 8.772 Z" fill="#FFF" style="transform-origin: 16.349px 15.51px;"></path>
+  <path d="M 9.953 12.883 L 17.779 9.153 M 12.022 17.475 L 21.55 12.964 M 14.162 21.941 L 20.208 19.12" fill="none" stroke="#8050E8" stroke-width="1.8" stroke-linecap="round" style="transform-origin: 16.415px 15.427px;"></path>
+</svg>
