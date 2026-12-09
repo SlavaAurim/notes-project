@@ -1,0 +1,1168 @@
+/* ==========================================================================
+   1. Токены темы и пастельная палитра
+   ========================================================================== */
+:root {
+  --bg-page: #f7f6f3;
+  --bg-surface: #ffffff;
+  --bg-muted: #efede7;
+  --text-primary: #1f2328;
+  --text-secondary: #68707a;
+  --border-color: #e4e2dc;
+  --accent: #2f5bea;
+  --accent-hover: #2349c7;
+  --danger: #c62828;
+  --danger-hover: #a92020;
+  --danger-border: #eabcbc;
+
+  --radius-card: 14px;
+  --radius-control: 9px;
+  --header-height: 68px;
+  --sidebar-width: 360px;
+  --editor-padding-x: 40px;
+
+  /* 8 пастельных цветов для карточек заметок */
+  --note-default: #ffffff;
+  --note-pastel-1: #fde8d7; /* Мягкий персиковый */
+  --note-pastel-2: #fadce6; /* Нежно-розовый */
+  --note-pastel-3: #e8e0f8; /* Пастельно-лавандовый */
+  --note-pastel-4: #dceefb; /* Небесно-голубой */
+  --note-pastel-5: #dcf5e7; /* Мятно-салатовый */
+  --note-pastel-6: #faf3cc; /* Лимонно-кремовый */
+  --note-pastel-7: #d8f3f2; /* Светло-бирюзовый */
+  --note-pastel-8: #eae6df; /* Тёплый песочный */
+}
+
+/* ==========================================================================
+   2. Базовые сбросы и единая система кнопок
+   ========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+[v-cloak] {
+  display: none !important;
+}
+
+/* Единый стиль всех кнопок (переопределяет UIkit) */
+.uk-button {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+  text-transform: none;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.uk-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(47, 91, 234, 0.22);
+}
+
+.uk-button.btn-compact {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  gap: 5px;
+}
+
+.uk-button-default {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.uk-button-default:hover,
+.uk-button-default:focus {
+  background-color: #f3f1ec;
+  border-color: #cbc7bd;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.uk-button-primary {
+  background-color: var(--accent);
+  color: #ffffff;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 2px rgba(47, 91, 234, 0.18);
+}
+
+.uk-button-primary:hover,
+.uk-button-primary:focus {
+  background-color: var(--accent-hover);
+  color: #ffffff;
+}
+
+.uk-button-danger {
+  background-color: var(--danger);
+  color: #ffffff;
+  border: 1px solid transparent;
+}
+
+.uk-button-danger:hover,
+.uk-button-danger:focus {
+  background-color: var(--danger-hover);
+  color: #ffffff;
+}
+
+.uk-button-danger-outline {
+  background-color: var(--bg-surface);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
+}
+
+.uk-button-danger-outline:hover,
+.uk-button-danger-outline:focus {
+  background-color: #fdf2f2;
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* Единый стиль компактных иконочных кнопок */
+.btn-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  padding: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-icon:hover {
+  background-color: rgba(31, 35, 40, 0.07);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+/* ==========================================================================
+   3. Шапка приложения (.app-header)
+   ========================================================================== */
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-page);
+}
+
+/* Сетка шапки повторяет две колонки макета, чтобы поиск начинался ровно с области редактора */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: var(--header-height);
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-color);
+  display: grid;
+  grid-template-columns: var(--sidebar-width) 1fr;
+  align-items: center;
+}
+
+.app-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+}
+
+.app-logo {
+  flex-shrink: 0;
+  display: block;
+}
+
+.app-header__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.app-header__main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 24px 0 var(--editor-padding-x);
+  min-width: 0;
+}
+
+.app-header__search {
+  flex: 1;
+  max-width: 420px;
+  min-width: 180px;
+  position: relative;
+}
+
+.app-header__search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+}
+
+.app-header__search-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 36px 0 38px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background-color: var(--bg-muted);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14.5px;
+  outline: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.app-header__search-input::placeholder {
+  color: var(--text-secondary);
+}
+
+.app-header__search-input:focus {
+  background-color: var(--bg-surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(47, 91, 234, 0.12);
+}
+
+.app-header__search-clear {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.app-header__search-clear:hover {
+  background-color: rgba(0, 0, 0, 0.06);
+  color: var(--text-primary);
+}
+
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Профиль пользователя в шапке */
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 6px 0 12px;
+  border-radius: var(--radius-control);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.user-chip__icon {
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+}
+
+.user-chip__name {
+  line-height: 1;
+}
+
+.user-chip__logout:hover {
+  color: var(--danger);
+  background-color: rgba(198, 40, 40, 0.08);
+}
+
+/* ==========================================================================
+   4. Основной двухколоночный макет (десктоп >= 960px)
+   ========================================================================== */
+.app-layout {
+  flex: 1;
+  display: flex;
+  min-height: calc(100vh - var(--header-height));
+}
+
+.note-list-pane {
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  border-right: 1px solid var(--border-color);
+  background-color: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--header-height));
+  position: sticky;
+  top: var(--header-height);
+}
+
+/* ==========================================================================
+   5. Фильтры и сортировка (.note-filters)
+   ========================================================================== */
+.note-filters {
+  padding: 16px 20px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.note-filters__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.note-filters__count {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.note-filters__controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.note-filters__chip {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+
+.note-filters__chip:hover {
+  border-color: #cbc7bd;
+  color: var(--text-primary);
+}
+
+.note-filters__chip--active {
+  background-color: #eef2ff;
+  border-color: #bfd0fb;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   6. Список карточек и карточки заметок (.note-card)
+   ========================================================================== */
+.note-list-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.note-card {
+  position: relative;
+  background-color: var(--note-default);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  padding: 15px 17px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+}
+
+.note-card:hover {
+  border-color: #c8c4b8;
+  box-shadow: 0 3px 10px rgba(16, 24, 40, 0.06);
+}
+
+.note-card--active {
+  border: 2px solid var(--accent);
+  padding: 14px 16px;
+  box-shadow: 0 4px 14px rgba(47, 91, 234, 0.11);
+}
+
+.note-card--active:hover {
+  border-color: var(--accent);
+}
+
+/* Пастельные фоны карточек */
+.note-card--default { background-color: var(--note-default); }
+.note-card--pastel-1 { background-color: var(--note-pastel-1); }
+.note-card--pastel-2 { background-color: var(--note-pastel-2); }
+.note-card--pastel-3 { background-color: var(--note-pastel-3); }
+.note-card--pastel-4 { background-color: var(--note-pastel-4); }
+.note-card--pastel-5 { background-color: var(--note-pastel-5); }
+.note-card--pastel-6 { background-color: var(--note-pastel-6); }
+.note-card--pastel-7 { background-color: var(--note-pastel-7); }
+.note-card--pastel-8 { background-color: var(--note-pastel-8); }
+
+.note-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.note-card__title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.note-card__quick-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.note-card__icon-btn:hover {
+  background-color: rgba(31, 35, 40, 0.08);
+  color: var(--accent);
+}
+
+.note-card__excerpt {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #4b525c;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.note-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.note-card__badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.note-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  background-color: rgba(31, 35, 40, 0.07);
+  color: #444b54;
+}
+
+.note-badge--group {
+  background-color: rgba(47, 91, 234, 0.1);
+  color: var(--accent);
+}
+
+.note-badge--link {
+  background-color: rgba(16, 122, 87, 0.11);
+  color: #0f6b4c;
+}
+
+/* ==========================================================================
+   7. Редактор заметки (.note-editor и .note-toolbar)
+   ========================================================================== */
+.note-editor {
+  flex: 1;
+  background-color: var(--bg-page);
+  padding: 28px var(--editor-padding-x) 36px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.note-editor__inner {
+  width: 100%;
+  max-width: 860px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.note-editor__title {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0 0 6px;
+  font-family: inherit;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+  outline: none;
+  letter-spacing: -0.02em;
+}
+
+.note-editor__title::placeholder {
+  color: #9ca3af;
+}
+
+.note-editor__status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.note-editor__status-dirty {
+  color: #b45309;
+  font-weight: 600;
+}
+
+.note-editor__readonly-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background-color: rgba(31, 35, 40, 0.08);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Панель настроек редактора */
+.note-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+}
+
+.note-toolbar__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.note-toolbar__divider {
+  width: 1px;
+  height: 20px;
+  background-color: var(--border-color);
+}
+
+.note-toolbar__label {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Палитра цветов */
+.color-palette {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.color-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(31, 35, 40, 0.18);
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.color-swatch:hover:not(:disabled) {
+  transform: scale(1.12);
+}
+
+.color-swatch:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.color-swatch--active {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 3.5px var(--accent);
+}
+
+/* Сегментированный переключатель видимости */
+.visibility-switch {
+  display: inline-flex;
+  background-color: var(--bg-muted);
+  border-radius: var(--radius-control);
+  padding: 2px;
+  border: 1px solid rgba(31, 35, 40, 0.06);
+}
+
+.visibility-switch__btn {
+  height: 28px;
+  padding: 0 11px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.visibility-switch__btn--active {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.visibility-switch__btn:disabled {
+  cursor: default;
+}
+
+/* Переключатель «По ссылке» */
+.share-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+  padding: 4px 2px;
+}
+
+.share-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin: 0;
+}
+
+/* Внешняя ссылка */
+.external-url-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.external-url-field__input-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.external-url-field__icon {
+  position: absolute;
+  left: 10px;
+  color: var(--text-secondary);
+  pointer-events: none;
+  display: flex;
+}
+
+.external-url-field__input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px 0 30px;
+  font-family: inherit;
+  font-size: 13px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  outline: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.external-url-field__input:focus {
+  background-color: var(--bg-surface);
+  border-color: var(--accent);
+}
+
+.external-url-field__input--error {
+  border-color: var(--danger);
+}
+
+/* ==========================================================================
+   8. Блок публичной ссылки (.note-share-box) и текст заметки
+   ========================================================================== */
+.note-share-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid #d5e1fc;
+  font-size: 13px;
+}
+
+.note-share-box__url {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.note-share-box__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--accent);
+  background-color: #eef2ff;
+  padding: 3px 8px;
+  border-radius: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-share-box__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Текстовое поле редактора */
+.note-editor__body-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.note-editor__textarea {
+  width: 100%;
+  min-height: 360px;
+  flex: 1;
+  padding: 20px 24px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 15.5px;
+  line-height: 1.65;
+  resize: vertical;
+  outline: none;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.note-editor__textarea:focus {
+  border-color: #bfd0fb;
+  box-shadow: 0 0 0 3px rgba(47, 91, 234, 0.08);
+}
+
+.note-editor__textarea[readonly] {
+  background-color: rgba(255, 255, 255, 0.72);
+  cursor: default;
+}
+
+.field-error {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--danger);
+  font-weight: 500;
+}
+
+/* Кнопки действий внизу редактора */
+.note-editor__actions {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ==========================================================================
+   9. Пустые состояния
+   ========================================================================== */
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 24px;
+  color: var(--text-secondary);
+}
+
+.empty-state__title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.empty-state__text {
+  margin: 0 0 18px;
+  font-size: 14.5px;
+  max-width: 340px;
+}
+
+/* ==========================================================================
+   10. Публичная страница (/s/{token}) и единые модальные окна (.app-modal)
+   ========================================================================== */
+.share-page {
+  min-height: 100vh;
+  background-color: var(--bg-page);
+  padding: 32px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.share-page__card {
+  width: 100%;
+  max-width: 720px;
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  padding: 32px;
+  box-shadow: 0 8px 28px rgba(16, 24, 40, 0.06);
+}
+
+.share-page__content {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--text-primary);
+  margin: 20px 0 0;
+}
+
+.app-modal .uk-modal-dialog {
+  border-radius: 16px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 20px 50px rgba(16, 24, 40, 0.16);
+  overflow: hidden;
+  padding: 0;
+  max-width: 420px;
+}
+
+.app-modal__body {
+  padding: 24px 24px 20px;
+}
+
+.app-modal__title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.app-modal__message {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.app-modal__subtitle {
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.app-modal__hint {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.app-modal__footer {
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #efede8;
+  background-color: #faf9f7;
+}
+
+.app-input {
+  border-radius: var(--radius-control);
+  height: 40px;
+  border: 1px solid var(--border-color);
+  font-size: 14.5px;
+}
+
+.app-input:focus {
+  border-color: var(--accent);
+}
+
+.auth-modal__demo-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+/* ==========================================================================
+   11. Мобильная версия (< 960px)
+   ========================================================================== */
+.mobile-list-header,
+.mobile-editor-header,
+.mobile-editor-footer,
+.note-fab {
+  display: none;
+}
+
+@media (max-width: 959px) {
+  .app-header {
+    display: none;
+  }
+
+  .app-layout {
+    min-height: 100vh;
+    flex-direction: column;
+  }
+
+  .note-list-pane {
+    width: 100%;
+    height: auto;
+    min-height: 100vh;
+    position: static;
+    border-right: none;
+  }
+
+  .note-list-pane--hidden-mobile,
+  .note-editor--hidden-mobile {
+    display: none;
+  }
+
+  .mobile-list-header {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 16px 6px;
+    background-color: var(--bg-page);
+  }
+
+  .mobile-list-header__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .mobile-list-header__brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mobile-list-header__title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .note-filters {
+    padding: 8px 16px 8px;
+  }
+
+  .note-list-scroll {
+    padding: 6px 16px 96px;
+    overflow-y: visible;
+  }
+
+  .note-fab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    right: 20px;
+    bottom: 24px;
+    z-index: 40;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: none;
+    background-color: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(47, 91, 234, 0.35);
+    cursor: pointer;
+  }
+
+  .note-fab:active {
+    transform: scale(0.96);
+  }
+
+  /* Экран редактора на смартфоне */
+  .note-editor {
+    padding: 0 16px 96px;
+    min-height: 100vh;
+  }
+
+  .mobile-editor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0 10px;
+  }
+
+  .mobile-editor-header__back {
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 6px 4px 6px 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    min-height: 44px;
+  }
+
+  .mobile-editor-header__delete {
+    width: 40px;
+    height: 40px;
+    color: var(--danger);
+  }
+
+  .mobile-editor-header__delete:hover {
+    color: var(--danger);
+    background-color: rgba(198, 40, 40, 0.08);
+  }
+
+  .note-toolbar__divider {
+    display: none;
+  }
+
+  .note-editor__title {
+    font-size: 24px;
+  }
+
+  .note-editor__textarea {
+    min-height: 260px;
+    padding: 16px;
+  }
+
+  .note-editor__actions {
+    display: none;
+  }
+
+  .mobile-editor-footer {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to top, var(--bg-page) 75%, rgba(247, 246, 243, 0));
+  }
+
+  .mobile-editor-footer__save {
+    width: 100%;
+    height: 46px;
+    border-radius: 12px;
+    font-size: 15.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}

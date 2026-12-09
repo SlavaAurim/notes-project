@@ -1,0 +1,20 @@
+[
+  {
+    "email": "user@example.com",
+    "name": "Вячеслав",
+    "role": "user",
+    "password_hint": "demo123"
+  },
+  {
+    "email": "admin@example.com",
+    "name": "Администратор",
+    "role": "admin",
+    "password_hint": "admin123"
+  },
+  {
+    "email": "anna@example.com",
+    "name": "Анна",
+    "role": "user",
+    "password_hint": "anna123"
+  }
+]
