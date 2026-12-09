@@ -22,14 +22,22 @@
 
   /* 8 пастельных цветов для карточек заметок */
   --note-default: #ffffff;
-  --note-pastel-1: #fde8d7; /* Мягкий персиковый */
-  --note-pastel-2: #fadce6; /* Нежно-розовый */
-  --note-pastel-3: #e8e0f8; /* Пастельно-лавандовый */
-  --note-pastel-4: #dceefb; /* Небесно-голубой */
-  --note-pastel-5: #dcf5e7; /* Мятно-салатовый */
-  --note-pastel-6: #faf3cc; /* Лимонно-кремовый */
-  --note-pastel-7: #d8f3f2; /* Светло-бирюзовый */
-  --note-pastel-8: #eae6df; /* Тёплый песочный */
+  --note-pastel-1: #fde8d7;
+  /* Мягкий персиковый */
+  --note-pastel-2: #fadce6;
+  /* Нежно-розовый */
+  --note-pastel-3: #e8e0f8;
+  /* Пастельно-лавандовый */
+  --note-pastel-4: #dceefb;
+  /* Небесно-голубой */
+  --note-pastel-5: #dcf5e7;
+  /* Мятно-салатовый */
+  --note-pastel-6: #faf3cc;
+  /* Лимонно-кремовый */
+  --note-pastel-7: #d8f3f2;
+  /* Светло-бирюзовый */
+  --note-pastel-8: #eae6df;
+  /* Тёплый песочный */
 }
 
 /* ==========================================================================
@@ -90,6 +98,10 @@ body {
   border-radius: 8px;
   font-size: 12.5px;
   gap: 5px;
+}
+
+.uk-button.btn-compact SVG {
+  min-width: 13px;
 }
 
 .uk-button-default {
@@ -295,12 +307,11 @@ body {
 .user-chip {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   height: 38px;
-  padding: 0 6px 0 12px;
-  border-radius: var(--radius-control);
-  background-color: var(--bg-page);
-  border: 1px solid var(--border-color);
+  padding: 0;
+  background: transparent;
+  border: none;
   color: var(--text-primary);
   font-size: 14px;
   font-weight: 600;
@@ -316,9 +327,16 @@ body {
   line-height: 1;
 }
 
+.user-chip__logout {
+  width: 32px;
+  height: 32px;
+  background-color: var(--bg-page);
+  color: var(--text-secondary);
+}
+
 .user-chip__logout:hover {
   color: var(--danger);
-  background-color: rgba(198, 40, 40, 0.08);
+  background-color: rgba(198, 40, 40, 0.1);
 }
 
 /* ==========================================================================
@@ -440,15 +458,41 @@ body {
 }
 
 /* Пастельные фоны карточек */
-.note-card--default { background-color: var(--note-default); }
-.note-card--pastel-1 { background-color: var(--note-pastel-1); }
-.note-card--pastel-2 { background-color: var(--note-pastel-2); }
-.note-card--pastel-3 { background-color: var(--note-pastel-3); }
-.note-card--pastel-4 { background-color: var(--note-pastel-4); }
-.note-card--pastel-5 { background-color: var(--note-pastel-5); }
-.note-card--pastel-6 { background-color: var(--note-pastel-6); }
-.note-card--pastel-7 { background-color: var(--note-pastel-7); }
-.note-card--pastel-8 { background-color: var(--note-pastel-8); }
+.note-card--default {
+  background-color: var(--note-default);
+}
+
+.note-card--pastel-1 {
+  background-color: var(--note-pastel-1);
+}
+
+.note-card--pastel-2 {
+  background-color: var(--note-pastel-2);
+}
+
+.note-card--pastel-3 {
+  background-color: var(--note-pastel-3);
+}
+
+.note-card--pastel-4 {
+  background-color: var(--note-pastel-4);
+}
+
+.note-card--pastel-5 {
+  background-color: var(--note-pastel-5);
+}
+
+.note-card--pastel-6 {
+  background-color: var(--note-pastel-6);
+}
+
+.note-card--pastel-7 {
+  background-color: var(--note-pastel-7);
+}
+
+.note-card--pastel-8 {
+  background-color: var(--note-pastel-8);
+}
 
 .note-card__header {
   display: flex;
@@ -553,6 +597,14 @@ body {
   flex: 1;
 }
 
+.note-editor__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 6px;
+}
+
 .note-editor__title {
   width: 100%;
   border: none;
@@ -566,6 +618,16 @@ body {
   color: var(--text-primary);
   outline: none;
   letter-spacing: -0.02em;
+}
+
+.note-editor__title-row .note-editor__title {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.note-editor__new-btn {
+  flex-shrink: 0;
 }
 
 .note-editor__title::placeholder {
@@ -606,7 +668,7 @@ body {
   align-items: center;
   gap: 10px 14px;
   padding: 10px 14px;
-  margin-bottom: 14px;
+  margin: 14px 0 0;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: 12px;
@@ -770,6 +832,13 @@ body {
   border-color: var(--danger);
 }
 
+.external-url-field__open-btn {
+  width: 32px;
+  min-width: 32px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
 /* ==========================================================================
    8. Блок публичной ссылки (.note-share-box) и текст заметки
    ========================================================================== */
@@ -780,7 +849,7 @@ body {
   justify-content: space-between;
   gap: 8px 12px;
   padding: 10px 14px;
-  margin-bottom: 14px;
+  margin: 10px 0 0;
   border-radius: 12px;
   background-color: var(--bg-surface);
   border: 1px solid #d5e1fc;
@@ -1131,6 +1200,10 @@ body {
     font-size: 24px;
   }
 
+  .note-editor__new-btn {
+    display: none;
+  }
+
   .note-editor__textarea {
     min-height: 260px;
     padding: 16px;
@@ -1159,7 +1232,126 @@ body {
   }
 }
 
+/* ==========================================================================
+   12. Всплывающие оповещения (UIkit notification override)
+   ========================================================================== */
+.uk-notification.uk-notification-bottom-center {
+  left: min(calc(50% + var(--sidebar-width) / 2),
+      calc(var(--sidebar-width) + var(--editor-padding-x) + 430px));
+  right: auto;
+  bottom: 24px;
+  width: auto;
+  max-width: calc(100vw - var(--sidebar-width) - 48px);
+  margin-left: 0;
+  transform: translateX(-50%);
+}
+
+.uk-notification-message {
+  position: relative;
+  padding: 10px 36px 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #b3cbfb;
+  background-color: #e6effe;
+  color: #1d439c;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.11);
+}
+
+.uk-notification-message-primary {
+  background-color: #e6effe;
+  border-color: #9ebcf9;
+  color: #1d439c;
+}
+
+.uk-notification-message-success {
+  background-color: #e2f5ea;
+  border-color: #8fd1ad;
+  color: #0f5132;
+}
+
+.uk-notification-message-warning {
+  background-color: #fef1d3;
+  border-color: #eec063;
+  color: #7a4902;
+}
+
+.uk-notification-message-danger {
+  background-color: #fde6e6;
+  border-color: #f2a7a7;
+  color: #991b1b;
+}
+
+.uk-notification-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: inherit;
+  opacity: 0.55;
+  padding: 0;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.uk-notification-close svg {
+  width: 11px;
+  height: 11px;
+}
+
+.uk-notification-message:hover .uk-notification-close {
+  display: inline-flex;
+  opacity: 0.9;
+}
+
+.uk-notification-close:hover {
+  opacity: 1;
+  background-color: rgba(31, 35, 40, 0.08);
+}
+
+.app-toast__inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-toast__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.app-toast__text {
+  white-space: nowrap;
+}
+
+@media (max-width: 959px) {
+  .uk-notification.uk-notification-bottom-center {
+    left: 50%;
+    right: auto;
+    bottom: 78px;
+    width: auto;
+    max-width: calc(100vw - 32px);
+    margin-left: 0;
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 599px) {
+  .app-toast__text {
+    white-space: normal;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {

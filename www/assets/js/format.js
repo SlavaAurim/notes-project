@@ -1,4 +1,4 @@
-// Утилиты форматирования, палитра и буфер обмена
+// Утилиты форматирования и палитра цветов
 
 export const PALETTE = [
   { key: 'default', label: 'Без цвета (белый)', hex: '#FFFFFF' },
@@ -105,47 +105,4 @@ export function normalizeSearch(text) {
   return String(text || '')
     .toLowerCase()
     .replace(/ё/g, 'е');
-}
-
-export function generateShareToken(length = 8) {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
-  const bytes = new Uint8Array(length);
-  if (window.crypto && window.crypto.getRandomValues) {
-    window.crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < length; i += 1) {
-      bytes[i] = Math.floor(Math.random() * 256);
-    }
-  }
-  let token = '';
-  for (let i = 0; i < length; i += 1) {
-    token += alphabet[bytes[i] % alphabet.length];
-  }
-  return token;
-}
-
-export async function copyToClipboard(text) {
-  if (navigator.clipboard && window.isSecureContext) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch (_) {
-      // Переходим к запасному варианту ниже
-    }
-  }
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.setAttribute('readonly', '');
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
-  let ok = false;
-  try {
-    ok = document.execCommand('copy');
-  } catch (_) {
-    ok = false;
-  }
-  document.body.removeChild(ta);
-  return ok;
 }

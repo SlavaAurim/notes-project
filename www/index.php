@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Заметки — интерактивный прототип</title>
+  <title>Заметки</title>
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=<?= filemtime(__DIR__ . '/assets/favicon.svg') ?>">
   <link rel="stylesheet" href="/assets/vendor/uikit/uikit.min.css">
   <link rel="stylesheet" href="/assets/css/app.css?v=<?= filemtime(__DIR__ . '/assets/css/app.css') ?>">
@@ -14,51 +14,6 @@
     <div v-if="state.loadError" class="empty-state" style="min-height: 100vh;">
       <h2 class="empty-state__title">Не удалось загрузить данные</h2>
       <p class="empty-state__text">[[ state.loadError ]]</p>
-    </div>
-
-    <!-- Публичная страница просмотра по ссылке (#/s/{token}) -->
-    <div v-else-if="state.publicRouteToken" class="share-page">
-      <div
-        v-if="state.publicNote"
-        class="share-page__card"
-        :class="'note-card--' + state.publicNote.color"
-      >
-        <div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap: 10px; margin-bottom: 16px;">
-          <span class="note-badge note-badge--link">Публичная заметка (только чтение)</span>
-          <button type="button" class="uk-button uk-button-default btn-compact" @click="closePublicPreview">
-            ← Вернуться в прототип
-          </button>
-        </div>
-
-        <h1 class="note-editor__title" style="margin-bottom: 8px;">[[ state.publicNote.title ]]</h1>
-        <div class="note-editor__status" :title="formatFullDate(state.publicNote.updated_at)">
-          [[ formatEditorDate(state.publicNote.updated_at) ]]
-        </div>
-
-        <div v-if="state.publicNote.external_url" style="margin-top: 12px;">
-          <a
-            :href="state.publicNote.external_url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="uk-button uk-button-default btn-compact"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-            [[ state.publicNote.external_url ]]
-          </a>
-        </div>
-
-        <div class="share-page__content">[[ state.publicNote.content || 'Заметка пуста.' ]]</div>
-      </div>
-
-      <div v-else class="share-page__card note-card--default" style="text-align: center;">
-        <h2 class="empty-state__title">Ссылка недействительна (404)</h2>
-        <p class="empty-state__text" style="margin: 8px auto 18px;">
-          Доступ по этому токену отключён, ссылка была перегенерирована или заметка удалена.
-        </p>
-        <button type="button" class="uk-button uk-button-primary" @click="closePublicPreview">
-          Вернуться в приложение
-        </button>
-      </div>
     </div>
 
     <!-- Основной интерфейс приложения -->
@@ -88,7 +43,7 @@
         </div>
 
         <div class="app-header__main">
-          <div class="app-header__search">
+          <div v-if="state.currentUser" class="app-header__search">
             <span class="app-header__search-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             </span>
@@ -128,16 +83,6 @@
             </div>
             <button v-else type="button" class="uk-button uk-button-default" @click="openAuthModal">
               Войти
-            </button>
-
-            <button
-              v-if="state.currentUser"
-              type="button"
-              class="uk-button uk-button-primary"
-              @click="startNewNote"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-              Новая заметка
             </button>
           </div>
         </div>
@@ -215,7 +160,7 @@
             </div>
           </div>
 
-          <!-- Фильтры и сортировка -->
+          <!-- Сортировка -->
           <div class="note-filters">
             <div class="note-filters__top">
               <span class="note-filters__count">[[ countLabel ]]</span>
@@ -237,42 +182,6 @@
                   По названию [[ state.sort === 'title' ? (state.order === 'asc' ? '↑' : '↓') : '' ]]
                 </button>
               </div>
-            </div>
-
-            <div class="note-filters__controls">
-              <button
-                type="button"
-                class="note-filters__chip"
-                :class="{ 'note-filters__chip--active': state.scope === 'mine' }"
-                @click="setScope('mine')"
-              >
-                Мои и общие
-              </button>
-              <button
-                type="button"
-                class="note-filters__chip"
-                :class="{ 'note-filters__chip--active': state.scope === 'only_mine' }"
-                @click="setScope('only_mine')"
-              >
-                Только мои
-              </button>
-              <button
-                type="button"
-                class="note-filters__chip"
-                :class="{ 'note-filters__chip--active': state.scope === 'shared_group' }"
-                @click="setScope('shared_group')"
-              >
-                Для группы
-              </button>
-              <button
-                v-if="state.currentUser.role === 'admin'"
-                type="button"
-                class="note-filters__chip"
-                :class="{ 'note-filters__chip--active': state.scope === 'all' }"
-                @click="setScope('all')"
-              >
-                Все (админ)
-              </button>
             </div>
           </div>
 
@@ -299,9 +208,8 @@
             >
               <div class="note-card__header">
                 <h2 class="note-card__title">[[ note.title ]]</h2>
-                <div class="note-card__quick-actions" @click.stop>
+                <div v-if="note.external_url" class="note-card__quick-actions" @click.stop>
                   <a
-                    v-if="note.external_url"
                     :href="note.external_url"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -309,18 +217,8 @@
                     title="Открыть внешнюю ссылку"
                     aria-label="Открыть внешнюю ссылку"
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                    <svg width="14" height="14" style="width:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                   </a>
-                  <button
-                    v-if="note.share_enabled && note.share_token"
-                    type="button"
-                    class="btn-icon note-card__icon-btn"
-                    title="Скопировать публичную ссылку"
-                    aria-label="Скопировать публичную ссылку"
-                    @click="copyCardShareLink(note)"
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                  </button>
                 </div>
               </div>
 
@@ -328,21 +226,6 @@
 
               <div class="note-card__meta">
                 <span :title="formatFullDate(note.updated_at)">[[ formatRelativeDate(note.updated_at) ]]</span>
-                <div class="note-card__badges">
-                  <span v-if="note.visibility === 'shared_group'" class="note-badge note-badge--group">
-                    Для группы
-                  </span>
-                  <span v-if="note.share_enabled" class="note-badge note-badge--link">
-                    По ссылке
-                  </span>
-                  <span
-                    v-if="note.owner_email !== state.currentUser.email"
-                    class="note-badge"
-                    :title="note.owner_email"
-                  >
-                    [[ getAuthorName(note.owner_email) ]]
-                  </span>
-                </div>
               </div>
             </article>
 
@@ -384,7 +267,6 @@
                 Заметки
               </button>
               <button
-                v-if="canEditActive"
                 type="button"
                 class="btn-icon mobile-editor-header__delete"
                 aria-label="Удалить заметку"
@@ -394,16 +276,25 @@
               </button>
             </div>
 
-            <!-- Заголовок заметки -->
-            <input
-              id="note-title-input"
-              v-model="state.draft.title"
-              type="text"
-              class="note-editor__title"
-              placeholder="Название заметки"
-              :readonly="!canEditActive"
-              maxlength="200"
-            >
+            <!-- Заголовок заметки и кнопка создания (десктоп) -->
+            <div class="note-editor__title-row">
+              <input
+                id="note-title-input"
+                v-model="state.draft.title"
+                type="text"
+                class="note-editor__title"
+                placeholder="Название заметки"
+                maxlength="200"
+              >
+              <button
+                type="button"
+                class="uk-button uk-button-primary note-editor__new-btn"
+                @click="startNewNote"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                Новая заметка
+              </button>
+            </div>
             <div v-if="state.fieldErrors.title" class="field-error">[[ state.fieldErrors.title ]]</div>
 
             <!-- Строка статуса -->
@@ -413,19 +304,19 @@
               <span v-if="isDirty" class="note-editor__status-dirty">Есть несохранённые изменения</span>
               <span v-else-if="!state.isCreating">Сохранено</span>
               <span v-else>Черновик</span>
-
-              <span v-if="!canEditActive" class="note-editor__readonly-pill">
-                Только чтение · автор [[ getAuthorName(state.draft.owner_email) ]]
-              </span>
-              <span
-                v-else-if="!state.isCreating && state.draft.owner_email !== state.currentUser.email"
-                class="note-editor__readonly-pill"
-              >
-                Автор: [[ getAuthorName(state.draft.owner_email) ]] (права админа)
-              </span>
             </div>
 
-            <!-- Компактная панель настроек: цвет, видимость, публичная ссылка, внешний URL -->
+            <!-- Основной текст (plain text) -->
+            <div class="note-editor__body-wrap">
+              <textarea
+                v-model="state.draft.content"
+                class="note-editor__textarea"
+                placeholder="Начните писать текст заметки..."
+              ></textarea>
+              <div v-if="state.fieldErrors.content" class="field-error">[[ state.fieldErrors.content ]]</div>
+            </div>
+
+            <!-- Компактная панель настроек: цвет и внешний URL -->
             <div class="note-toolbar">
               <div class="note-toolbar__group">
                 <span class="note-toolbar__label">Цвет</span>
@@ -441,48 +332,12 @@
                     :aria-label="item.label"
                     :aria-checked="state.draft.color === item.key"
                     role="radio"
-                    :disabled="!canEditActive"
                     @click="state.draft.color = item.key"
                   ></button>
                 </div>
               </div>
 
               <div class="note-toolbar__divider" aria-hidden="true"></div>
-
-              <div class="note-toolbar__group">
-                <div class="visibility-switch" role="group" aria-label="Видимость">
-                  <button
-                    type="button"
-                    class="visibility-switch__btn"
-                    :class="{ 'visibility-switch__btn--active': state.draft.visibility === 'private' }"
-                    :disabled="!canEditActive"
-                    @click="state.draft.visibility = 'private'"
-                  >
-                    Личная
-                  </button>
-                  <button
-                    type="button"
-                    class="visibility-switch__btn"
-                    :class="{ 'visibility-switch__btn--active': state.draft.visibility === 'shared_group' }"
-                    :disabled="!canEditActive"
-                    @click="state.draft.visibility = 'shared_group'"
-                  >
-                    Для группы
-                  </button>
-                </div>
-              </div>
-
-              <div class="note-toolbar__group">
-                <label class="share-toggle">
-                  <input
-                    v-model="state.draft.share_enabled"
-                    type="checkbox"
-                    :disabled="!canEditActive"
-                    @change="onToggleShareEnabled"
-                  >
-                  <span>По ссылке</span>
-                </label>
-              </div>
 
               <div class="external-url-field">
                 <div class="external-url-field__input-wrap">
@@ -495,7 +350,6 @@
                     class="external-url-field__input"
                     :class="{ 'external-url-field__input--error': state.fieldErrors.external_url }"
                     placeholder="Внешняя ссылка (https://...)"
-                    :readonly="!canEditActive"
                     aria-label="Внешняя ссылка"
                   >
                 </div>
@@ -504,55 +358,20 @@
                   :href="safeExternalUrl"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="uk-button uk-button-default btn-compact"
+                  class="uk-button uk-button-default btn-compact external-url-field__open-btn"
+                  title="Открыть внешнюю ссылку"
+                  aria-label="Открыть внешнюю ссылку"
                 >
-                  Открыть
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                 </a>
               </div>
             </div>
-            <div v-if="state.fieldErrors.external_url" class="field-error" style="margin: -8px 0 12px;">
+            <div v-if="state.fieldErrors.external_url" class="field-error" style="margin: 6px 0 0;">
               [[ state.fieldErrors.external_url ]]
             </div>
 
-            <!-- Блок управления публичной ссылкой (.note-share-box) -->
-            <div v-if="state.draft.share_enabled && state.draft.share_token" class="note-share-box">
-              <div class="note-share-box__url">
-                <span class="note-toolbar__label">Публичная ссылка:</span>
-                <code class="note-share-box__code">/s/[[ state.draft.share_token ]]</code>
-              </div>
-              <div class="note-share-box__actions">
-                <button type="button" class="uk-button uk-button-default btn-compact" @click="copyShareLink()">
-                  Копировать
-                </button>
-                <button
-                  v-if="canEditActive"
-                  type="button"
-                  class="uk-button uk-button-default btn-compact"
-                  @click="regenerateShareLink"
-                >
-                  Перегенерировать
-                </button>
-                <button type="button" class="uk-button uk-button-default btn-compact" @click="openPublicPreview()">
-                  Предпросмотр
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                </button>
-              </div>
-            </div>
-
-            <!-- Основной текст (plain text) -->
-            <div class="note-editor__body-wrap">
-              <textarea
-                v-model="state.draft.content"
-                class="note-editor__textarea"
-                placeholder="Начните писать текст заметки..."
-                :readonly="!canEditActive"
-              ></textarea>
-              <div v-if="state.fieldErrors.content" class="field-error">[[ state.fieldErrors.content ]]</div>
-            </div>
-
             <!-- Действия десктоп-редактора -->
-            <div v-if="canEditActive" class="note-editor__actions">
+            <div class="note-editor__actions">
               <button type="button" class="uk-button uk-button-primary" @click="saveNote">
                 Сохранить
               </button>
@@ -563,7 +382,7 @@
             </div>
 
             <!-- Нижняя фиксированная кнопка на смартфоне -->
-            <div v-if="canEditActive" class="mobile-editor-footer">
+            <div class="mobile-editor-footer">
               <button type="button" class="uk-button uk-button-primary mobile-editor-footer__save" @click="saveNote">
                 Сохранить
               </button>
@@ -575,7 +394,7 @@
       <!-- Экран если пользователь нажал «Выйти» -->
       <div v-else class="empty-state" style="min-height: calc(100vh - var(--header-height));">
         <h2 class="empty-state__title">Вы вышли из аккаунта</h2>
-        <p class="empty-state__text">Войдите под одним из тестовых пользователей, чтобы продолжить работу с прототипом.</p>
+        <p class="empty-state__text">Войдите под одним из тестовых пользователей, чтобы продолжить работу с приложением.</p>
         <button type="button" class="uk-button uk-button-primary" @click="openAuthModal">
           Открыть окно входа
         </button>
@@ -610,10 +429,7 @@
       <div class="uk-modal-dialog">
         <button class="uk-modal-close-default" type="button" uk-close></button>
         <div class="app-modal__body">
-          <h2 class="app-modal__title">Вход в Заметки</h2>
-          <p class="app-modal__subtitle">
-            Демо-форма из ТЗ (сессия прототипа на моковых данных).
-          </p>
+          <h2 class="app-modal__title uk-text-center">Вход в приложение</h2>
 
           <form @submit.prevent="submitAuthForm" class="uk-form-stacked">
             <div class="uk-margin-small">

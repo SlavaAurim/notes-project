@@ -3,9 +3,7 @@ import {
   formatRelativeDate,
   formatEditorDate,
   formatFullDate,
-  makeExcerpt,
-  generateShareToken,
-  copyToClipboard
+  makeExcerpt
 } from './format.js';
 import { MockNotesService } from './mockService.js';
 
@@ -20,9 +18,6 @@ function emptyDraft() {
     title: '',
     content: '',
     color: 'default',
-    visibility: 'private',
-    share_enabled: false,
-    share_token: null,
     external_url: '',
     created_at: null,
     updated_at: null
@@ -36,9 +31,6 @@ function noteToDraft(note) {
     title: note.title || '',
     content: note.content || '',
     color: note.color || 'default',
-    visibility: note.visibility || 'private',
-    share_enabled: Boolean(note.share_enabled),
-    share_token: note.share_token || null,
     external_url: note.external_url || '',
     created_at: note.created_at || null,
     updated_at: note.updated_at || null
@@ -53,12 +45,11 @@ const app = createApp({
       users: [],
       currentUser: null,
 
-      // Фильтры и список
+      // Поиск, сортировка и список
       searchInput: '',
       searchQuery: '',
       sort: 'updated_at',
       order: 'desc',
-      scope: 'mine', // 'mine' | 'only_mine' | 'shared_group' | 'all'
       pageLimit: 20,
       notes: [],
       total: 0,
@@ -71,11 +62,6 @@ const app = createApp({
       draft: emptyDraft(),
       savedSnapshot: JSON.stringify(emptyDraft()),
       fieldErrors: {},
-      justSaved: false,
-
-      // Публичный просмотр #/s/{token}
-      publicRouteToken: null,
-      publicNote: null,
 
       // Модалка входа
       authEmail: 'user@example.com',
@@ -126,21 +112,9 @@ const app = createApp({
       return JSON.stringify(comparable) !== state.savedSnapshot;
     });
 
-    const canEditActive = computed(() => {
-      if (state.isCreating) return true;
-      if (!state.selectedId || !state.currentUser) return false;
-      if (state.currentUser.role === 'admin') return true;
-      return state.draft.owner_email === state.currentUser.email;
-    });
-
     const editorStatusText = computed(() => {
       if (state.isCreating) return 'Новая заметка';
       return formatEditorDate(state.draft.updated_at);
-    });
-
-    const activeShareUrl = computed(() => {
-      if (!state.draft.share_enabled || !state.draft.share_token) return '';
-      return `${window.location.origin}/s/${state.draft.share_token}`;
     });
 
     const safeExternalUrl = computed(() => {
@@ -157,21 +131,37 @@ const app = createApp({
 
     const countLabel = computed(() => {
       if (state.searchQuery) return `Найдено · ${state.total}`;
-      if (state.scope === 'all' && state.currentUser?.role === 'admin') {
-        return `Все (админ) · ${state.total}`;
-      }
-      if (state.scope === 'only_mine') return `Мои заметки · ${state.total}`;
-      if (state.scope === 'shared_group') return `Для группы · ${state.total}`;
       return `Все заметки · ${state.total}`;
     });
 
+    const TOAST_ICONS = {
+      success:
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+      primary:
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
+      warning:
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+      danger:
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>'
+    };
+
+    function escapeHtml(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function notify(message, status = 'primary') {
       if (window.UIkit && window.UIkit.notification) {
+        const icon = TOAST_ICONS[status] || TOAST_ICONS.primary;
+        const html = `<span class="app-toast__inner"><span class="app-toast__icon" aria-hidden="true">${icon}</span><span class="app-toast__text">${escapeHtml(message)}</span></span>`;
         window.UIkit.notification({
-          message,
+          message: html,
           status,
           pos: 'bottom-center',
-          timeout: 2400
+          timeout: 2600
         });
       }
     }
@@ -249,7 +239,6 @@ const app = createApp({
         q: state.searchQuery,
         sort: state.sort,
         order: state.order,
-        scope: state.scope,
         limit: state.pageLimit,
         offset: 0
       });
@@ -264,6 +253,12 @@ const app = createApp({
       refreshList(false);
     }
 
+    function setHash(hash) {
+      if (window.location.hash !== hash) {
+        window.location.hash = hash;
+      }
+    }
+
     function openNoteIntoDraft(note, { updateHash = true } = {}) {
       state.isCreating = false;
       state.selectedId = note.id;
@@ -271,16 +266,9 @@ const app = createApp({
       state.draft = d;
       state.savedSnapshot = JSON.stringify(d);
       state.fieldErrors = {};
-      state.justSaved = false;
       state.mobileView = 'editor';
       if (updateHash) {
         setHash(`#/n/${note.id}`);
-      }
-    }
-
-    function setHash(hash) {
-      if (window.location.hash !== hash) {
-        window.location.hash = hash;
       }
     }
 
@@ -289,11 +277,7 @@ const app = createApp({
         return;
       }
       if (!(await guardUnsaved())) return;
-      const fresh = service.getNoteById(
-        note.id,
-        state.currentUser,
-        state.currentUser?.role === 'admin'
-      );
+      const fresh = service.getNoteById(note.id, state.currentUser);
       if (fresh) {
         openNoteIntoDraft(fresh);
       }
@@ -308,7 +292,6 @@ const app = createApp({
       state.draft = d;
       state.savedSnapshot = JSON.stringify(d);
       state.fieldErrors = {};
-      state.justSaved = false;
       state.mobileView = 'editor';
       setHash('#/new');
       nextTick(() => {
@@ -323,65 +306,8 @@ const app = createApp({
       setHash('#/');
     }
 
-    function onToggleShareEnabled() {
-      if (!canEditActive.value) return;
-      if (state.draft.share_enabled && !state.draft.share_token) {
-        state.draft.share_token = generateShareToken(8);
-        copyLinkSilently(activeShareUrl.value);
-      }
-    }
-
-    async function copyLinkSilently(url) {
-      if (!url) return;
-      const ok = await copyToClipboard(url);
-      if (ok) {
-        notify('Ссылка скопирована в буфер обмена', 'success');
-      }
-    }
-
-    async function copyShareLink(url = activeShareUrl.value) {
-      if (!url) return;
-      const ok = await copyToClipboard(url);
-      if (ok) {
-        notify('Ссылка скопирована', 'success');
-      } else {
-        notify('Скопируйте ссылку вручную из поля', 'warning');
-      }
-    }
-
-    async function copyCardShareLink(note) {
-      if (!note.share_enabled || !note.share_token) return;
-      const url = `${window.location.origin}/s/${note.share_token}`;
-      await copyShareLink(url);
-    }
-
-    function regenerateShareLink() {
-      if (!canEditActive.value) return;
-      if (state.isCreating) {
-        state.draft.share_enabled = true;
-        state.draft.share_token = generateShareToken(8);
-        notify('Сгенерирована новая ссылка', 'primary');
-        return;
-      }
-      const updated = service.regenerateShareToken(state.selectedId, state.currentUser);
-      if (updated) {
-        state.draft.share_enabled = updated.share_enabled;
-        state.draft.share_token = updated.share_token;
-        state.draft.updated_at = updated.updated_at;
-        // Обновляем снимок для токена, не затирая прочие несохранённые правки
-        const snap = JSON.parse(state.savedSnapshot);
-        snap.share_enabled = updated.share_enabled;
-        snap.share_token = updated.share_token;
-        snap.updated_at = updated.updated_at;
-        state.savedSnapshot = JSON.stringify(snap);
-        refreshList(false);
-        notify('Ссылка перегенерирована, старая больше не работает', 'success');
-        copyLinkSilently(activeShareUrl.value);
-      }
-    }
-
     function saveNote() {
-      if (!canEditActive.value) return;
+      if (!state.currentUser) return;
       state.fieldErrors = {};
 
       if (state.isCreating) {
@@ -393,7 +319,6 @@ const app = createApp({
         }
         refreshList(false);
         openNoteIntoDraft(res.note);
-        state.justSaved = true;
         notify('Заметка создана', 'success');
         return;
       }
@@ -412,7 +337,6 @@ const app = createApp({
       const d = noteToDraft(res.note);
       state.draft = d;
       state.savedSnapshot = JSON.stringify(d);
-      state.justSaved = true;
       refreshList(false);
       notify('Заметка сохранена', 'success');
     }
@@ -474,16 +398,8 @@ const app = createApp({
       refreshList(true);
     }
 
-    function setScope(nextScope) {
-      state.scope = nextScope;
-      refreshList(true);
-    }
-
     function applyLoginUser(user) {
       state.currentUser = { ...user };
-      if (user.role !== 'admin' && state.scope === 'all') {
-        state.scope = 'mine';
-      }
       refreshList(true);
       if (window.innerWidth >= 960) {
         const currentStillVisible = state.notes.find((n) => n.id === state.selectedId);
@@ -511,7 +427,10 @@ const app = createApp({
     }
 
     function logoutToModal() {
+      clearTimeout(searchTimer);
       state.currentUser = null;
+      state.searchInput = '';
+      state.searchQuery = '';
       state.notes = [];
       state.total = 0;
       state.selectedId = null;
@@ -545,34 +464,10 @@ const app = createApp({
       state.authError = '';
     }
 
-    function openPublicPreview(token = state.draft.share_token) {
-      if (!token) return;
-      setHash(`#/s/${token}`);
-    }
-
-    function closePublicPreview() {
-      state.publicRouteToken = null;
-      state.publicNote = null;
-      if (state.selectedId) {
-        setHash(`#/n/${state.selectedId}`);
-      } else {
-        setHash('#/');
-      }
-    }
-
     function applyHashRoute() {
-      const hash = window.location.hash || '#/';
-      if (hash.startsWith('#/s/')) {
-        const token = hash.slice(4).trim();
-        state.publicRouteToken = token;
-        state.publicNote = service.getPublicNoteByToken(token);
-        return;
-      }
-
-      state.publicRouteToken = null;
-      state.publicNote = null;
-
       if (!state.currentUser) return;
+
+      const hash = window.location.hash || '#/';
 
       if (hash === '#/new') {
         if (!state.isCreating) startNewNote();
@@ -582,7 +477,7 @@ const app = createApp({
       const match = hash.match(/^#\/n\/(\d+)$/);
       if (match) {
         const id = Number(match[1]);
-        const note = service.getNoteById(id, state.currentUser, state.currentUser.role === 'admin');
+        const note = service.getNoteById(id, state.currentUser);
         if (note) {
           openNoteIntoDraft(note, { updateHash: false });
         } else {
@@ -601,6 +496,7 @@ const app = createApp({
       () => state.searchInput,
       (val) => {
         clearTimeout(searchTimer);
+        if (!state.currentUser) return;
         searchTimer = setTimeout(() => {
           state.searchQuery = val;
           refreshList(true);
@@ -610,7 +506,7 @@ const app = createApp({
 
     function handleKeydown(e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
-        if (state.selectedId || state.isCreating) {
+        if (state.currentUser && (state.selectedId || state.isCreating)) {
           e.preventDefault();
           saveNote();
         }
@@ -646,14 +542,14 @@ const app = createApp({
         applyHashRoute();
         attachListObserver();
       } catch (err) {
-        state.loadError = err.message || 'Ошибка загрузки прототипа';
+        state.loadError = err.message || 'Ошибка загрузки';
       }
     });
 
     watch(
-      () => [Boolean(state.currentUser), Boolean(state.publicRouteToken)],
-      ([loggedIn, inPublic]) => {
-        if (state.ready && loggedIn && !inPublic) {
+      () => Boolean(state.currentUser),
+      (loggedIn) => {
+        if (state.ready && loggedIn) {
           attachListObserver();
         }
       }
@@ -671,35 +567,25 @@ const app = createApp({
       PALETTE,
       state,
       isDirty,
-      canEditActive,
       editorStatusText,
-      activeShareUrl,
       safeExternalUrl,
       countLabel,
       formatRelativeDate,
       formatEditorDate,
       formatFullDate,
       makeExcerpt,
-      getAuthorName: (email) => service.getUserName(email),
       getCardColor,
       selectNote,
       startNewNote,
       backToListMobile,
-      onToggleShareEnabled,
-      copyShareLink,
-      copyCardShareLink,
-      regenerateShareLink,
       saveNote,
       deleteActiveNote,
       setSort,
-      setScope,
       resolveConfirm,
       openAuthModal,
       logoutToModal,
       submitAuthForm,
       fillDemoUser,
-      openPublicPreview,
-      closePublicPreview,
       clearSearch: () => {
         state.searchInput = '';
         state.searchQuery = '';
