@@ -225,7 +225,7 @@ body {
 .app-header__main {
   display: flex;
   align-items: center;
-  justify-content: end;
+  justify-content: space-between;
   gap: 16px;
   padding: 0 24px 0 var(--editor-padding-x);
   min-width: 0;
