@@ -1,0 +1,15 @@
+application:
+    mapping: App\Presenters\*Presenter
+    scanDirs: false
+    scanComposer: false
+    catchExceptions: true
+    errorPresenter:
+        4xx: Error
+
+assets:
+    baseUrl: /
+
+services:
+    - App\RouterFactory::createRouter
+    - App\Presenters\HomePresenter
+    - App\Presenters\ErrorPresenter

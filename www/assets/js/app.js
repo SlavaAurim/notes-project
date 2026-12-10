@@ -37,6 +37,19 @@ function noteToDraft(note) {
   };
 }
 
+function getSafeExternalUrl(value) {
+  if (typeof value !== 'string') return null;
+  const url = value.trim();
+  if (!url) return null;
+
+  try {
+    const { protocol } = new URL(url);
+    return protocol === 'http:' || protocol === 'https:' ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 const app = createApp({
   setup() {
     const state = reactive({
@@ -123,17 +136,7 @@ const app = createApp({
       return formatEditorDate(state.draft.updated_at);
     });
 
-    const safeExternalUrl = computed(() => {
-      const raw = (state.draft.external_url || '').trim();
-      if (!raw) return null;
-      try {
-        const u = new URL(raw);
-        if (u.protocol === 'http:' || u.protocol === 'https:') return raw;
-      } catch (_) {
-        return null;
-      }
-      return null;
-    });
+    const safeExternalUrl = computed(() => getSafeExternalUrl(state.draft.external_url));
 
     const countLabel = computed(() => {
       if (state.searchQuery) return `Найдено · ${state.total}`;
@@ -589,6 +592,7 @@ const app = createApp({
       isDirty,
       editorStatusText,
       safeExternalUrl,
+      getSafeExternalUrl,
       countLabel,
       formatRelativeDate,
       formatEditorDate,

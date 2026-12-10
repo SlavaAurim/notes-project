@@ -1,0 +1,92 @@
+/* Всплывающие оповещения UIkit */
+.uk-notification.uk-notification-bottom-center {
+  left: min(calc(50% + var(--sidebar-width) / 2),
+      calc(var(--sidebar-width) + var(--editor-padding-x) + 430px));
+  right: auto;
+  bottom: 24px;
+  width: auto;
+  max-width: calc(100vw - var(--sidebar-width) - 48px);
+  margin-left: 0;
+  transform: translateX(-50%);
+}
+
+.uk-notification-message {
+  position: relative;
+  padding: 10px 36px 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #b3cbfb;
+  background-color: #e6effe;
+  color: #1d439c;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.11);
+}
+
+.uk-notification-message-primary {
+  background-color: #e6effe;
+  border-color: #9ebcf9;
+  color: #1d439c;
+}
+
+.uk-notification-message-success {
+  background-color: #e2f5ea;
+  border-color: #8fd1ad;
+  color: #0f5132;
+}
+
+.uk-notification-message-warning {
+  background-color: #fef1d3;
+  border-color: #eec063;
+  color: #7a4902;
+}
+
+.uk-notification-message-danger {
+  background-color: #fde6e6;
+  border-color: #f2a7a7;
+  color: #991b1b;
+}
+
+.uk-notification-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: inherit;
+  opacity: 0.55;
+  padding: 0;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.uk-notification-close svg {
+  width: 11px;
+  height: 11px;
+}
+
+.uk-notification-message:hover .uk-notification-close {
+  display: inline-flex;
+  opacity: 0.9;
+}
+
+.uk-notification-close:hover {
+  opacity: 1;
+  background-color: rgba(31, 35, 40, 0.08);
+}
+
+@media (max-width: 959px) {
+  .uk-notification.uk-notification-bottom-center {
+    left: 50%;
+    right: auto;
+    bottom: 78px;
+    width: auto;
+    max-width: calc(100vw - 32px);
+    margin-left: 0;
+    transform: translateX(-50%);
+  }
+}

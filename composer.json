@@ -1,0 +1,27 @@
+{
+  "name": "slavaaurim/notes-project",
+  "description": "Веб-приложение для личных заметок",
+  "type": "project",
+  "require": {
+    "php": "8.2 - 8.6",
+    "nette/assets": "^1.0",
+    "nette/nette": "v3.*"
+  },
+  "require-dev": {
+    "nette/tester": "^2.7"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "app/"
+    }
+  },
+  "scripts": {
+    "test": "@php vendor/bin/tester -C tests/Application"
+  },
+  "config": {
+    "platform": {
+      "php": "8.2.0"
+    },
+    "sort-packages": true
+  }
+}
