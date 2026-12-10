@@ -10,12 +10,34 @@ use Nette\Assets\Registry;
 
 final class HomePresenter extends Presenter
 {
-    public function __construct(private readonly Registry $assets)
-    {
+    public function __construct(
+        private readonly bool $demoMode,
+        private readonly Registry $assets,
+    ) {
     }
 
     public function actionDefault(): void
     {
-        $this->sendResponse(new PageResponse($this->assets, 'Заметки', 'Home.default.phtml'));
+        $user = $this->getUser();
+        $currentUser = null;
+        if ($user->isLoggedIn()) {
+            $identity = $user->getIdentity();
+            $roles = $identity?->getRoles() ?? [];
+            $currentUser = [
+                'email' => (string) $identity?->getId(),
+                'name' => (string) ($identity?->getData()['name'] ?? $identity?->getId()),
+                'role' => $roles[0] ?? 'user',
+            ];
+        }
+
+        $this->sendResponse(new PageResponse(
+            $this->assets,
+            'Заметки',
+            'Home.default.phtml',
+            [
+                'currentUser' => $currentUser,
+                'demoMode' => $this->demoMode,
+            ],
+        ));
     }
 }

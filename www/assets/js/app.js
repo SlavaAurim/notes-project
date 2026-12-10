@@ -55,6 +55,7 @@ const app = createApp({
     const state = reactive({
       ready: false,
       loadError: '',
+      demoMode: false,
       users: [],
       currentUser: null,
       showWelcome: true,
@@ -79,7 +80,7 @@ const app = createApp({
       fieldErrors: {},
 
       // Модалка входа
-      authEmail: 'user@example.com',
+      authEmail: '',
       authPassword: '',
       authError: '',
       authErrorField: '',
@@ -422,7 +423,7 @@ const app = createApp({
     function openAuthModal(event) {
       state.authError = '';
       state.authErrorField = '';
-      state.authEmail = 'user@example.com';
+      state.authEmail = state.demoMode ? 'user@example.com' : '';
       state.authPassword = '';
       if (window.UIkit && window.UIkit.modal) {
         authTrigger = event.currentTarget;
@@ -453,6 +454,19 @@ const app = createApp({
 
     async function logout() {
       if (!(await guardUnsaved('Сохранить и выйти', 'Выйти без сохранения'))) return;
+      try {
+        const response = await fetch('/logout', {
+          method: 'POST',
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!response.ok || (await response.json())?.ok !== true) {
+          throw new Error('Сервер не подтвердил выход');
+        }
+      } catch (err) {
+        console.error('Ошибка выхода:', err);
+        notify('Не удалось выйти. Попробуйте ещё раз.', 'danger');
+        return;
+      }
       clearTimeout(searchTimer);
       state.currentUser = null;
       state.searchInput = '';
@@ -464,28 +478,63 @@ const app = createApp({
       showWelcomeView();
     }
 
-    function submitAuthForm() {
+    async function submitAuthForm() {
       state.authError = '';
-      const user = service.findUserByEmail(state.authEmail);
-      if (!user) {
-        state.authError = 'Пользователь с таким email не найден';
+      state.authErrorField = '';
+
+      const email = state.authEmail.trim();
+      const password = state.authPassword;
+
+      if (!email) {
+        state.authError = 'Введите адрес электронной почты';
         state.authErrorField = 'email';
         document.getElementById('auth-email')?.focus();
         return;
       }
-      if (!state.authPassword.trim()) {
-        state.authError = 'Введите пароль или выберите демо-пользователя';
+
+      if (!password) {
+        state.authError = 'Введите пароль';
         state.authErrorField = 'password';
         document.getElementById('auth-pass')?.focus();
         return;
       }
-      state.currentUser = { ...user };
-      state.signedOut = false;
-      showNotesView();
-      if (window.UIkit && window.UIkit.modal) {
-        window.UIkit.modal('#auth-modal').hide();
+
+      try {
+        const response = await fetch('/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          state.authError = data?.error || 'Ошибка входа. Проверьте введённые данные.';
+          state.authErrorField = data?.field || 'email';
+          if (state.authErrorField === 'password') {
+            document.getElementById('auth-pass')?.focus();
+          } else {
+            document.getElementById('auth-email')?.focus();
+          }
+          return;
+        }
+
+        const user = data?.user;
+        state.currentUser = user;
+        state.signedOut = false;
+        showNotesView();
+
+        if (window.UIkit && window.UIkit.modal) {
+          window.UIkit.modal('#auth-modal').hide();
+        }
+        notify(`Добро пожаловать, ${user.name}`, 'success');
+      } catch (err) {
+        state.authError = 'Не удалось связаться с сервером. Попробуйте позже.';
+        state.authErrorField = 'email';
       }
-      notify(`Добро пожаловать, ${user.name}`, 'success');
     }
 
     function fillDemoUser(user) {
@@ -564,8 +613,28 @@ const app = createApp({
       }
 
       try {
-        await service.init();
+        const sessionEl = document.getElementById('initial-session');
+        if (sessionEl) {
+          try {
+            const initial = JSON.parse(sessionEl.textContent || '{}');
+            if (typeof initial.demoMode === 'boolean') {
+              state.demoMode = initial.demoMode;
+            }
+            if (initial.user && typeof initial.user === 'object') {
+              state.currentUser = initial.user;
+            }
+          } catch (e) {
+            console.error('Ошибка разбора initial-session:', e);
+          }
+        }
+
+        await service.init(state.demoMode);
         state.users = service.getUsers();
+
+        if (state.currentUser) {
+          showNotesView();
+        }
+
         state.ready = true;
       } catch (err) {
         state.loadError = err.message || 'Ошибка загрузки';

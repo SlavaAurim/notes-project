@@ -2,11 +2,59 @@
 
 declare(strict_types=1);
 
+use Nette\Utils\FileSystem;
+use Tester\Assert;
 use Tester\Environment;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 Environment::setup();
+
+/** @param Closure(string): void $test */
+function withTestProject(Closure $test): void
+{
+    $source = dirname(__DIR__);
+    $project = sys_get_temp_dir() . '/notes-test-' . bin2hex(random_bytes(8));
+
+    try {
+        foreach (['app', 'bin', 'vendor', 'www', 'local-router.php', 'config/config.neon', 'config/users.example.neon'] as $path) {
+            FileSystem::copy($source . '/' . $path, $project . '/' . $path);
+        }
+        FileSystem::createDir($project . '/logs');
+        $test($project);
+    } finally {
+        FileSystem::delete($project);
+    }
+}
+
+/** @return array{code: int, output: string, error: string} */
+function runUsersCommand(string $project, string ...$args): array
+{
+    $process = proc_open(
+        [PHP_BINARY, 'bin/users.php', ...$args],
+        [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+        $pipes,
+        $project,
+    );
+    if ($process === false) {
+        throw new RuntimeException('Не удалось запустить bin/users.php.');
+    }
+
+    [$stdout, $stderr] = [$pipes[1], $pipes[2]];
+    $output = stream_get_contents($stdout);
+    $error = stream_get_contents($stderr);
+    fclose($stdout);
+    fclose($stderr);
+
+    return ['code' => proc_close($process), 'output' => $output, 'error' => $error];
+}
+
+function expectUsersCommandSuccess(string $project, string ...$args): string
+{
+    $result = runUsersCommand($project, ...$args);
+    Assert::same(0, $result['code'], $result['error']);
+    return $result['output'];
+}
 
 /**
  * Запускает встроенный сервер PHP на свободном локальном порту,
@@ -15,13 +63,13 @@ Environment::setup();
  *
  * @param Closure(string): void $test
  */
-function withTestServer(Closure $test): void
+function withTestServer(string $project, Closure $test): void
 {
     $server = proc_open(
         [PHP_BINARY, '-d', 'short_open_tag=0', '-S', '127.0.0.1:0', '-t', 'www', 'local-router.php'],
         [2 => ['pipe', 'w']],
         $pipes,
-        dirname(__DIR__),
+        $project,
     );
     if ($server === false) {
         throw new RuntimeException('Не удалось запустить тестовый PHP-сервер.');

@@ -1,0 +1,24 @@
+parameters:
+    demoMode: true
+
+# Демо-пароли для локального запуска. Команда php bin/users.php init сохраняет их хеши.
+security:
+    users:
+        user@example.com:
+            password: demo123
+            roles:
+                - user
+            data:
+                name: Вячеслав
+        admin@example.com:
+            password: admin123
+            roles:
+                - admin
+            data:
+                name: Администратор
+        anna@example.com:
+            password: anna123
+            roles:
+                - user
+            data:
+                name: Анна

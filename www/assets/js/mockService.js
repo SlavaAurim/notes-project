@@ -14,19 +14,19 @@ export class MockNotesService {
     this.loaded = false;
   }
 
-  async init() {
+  async init(demoMode) {
     if (this.loaded) return;
     const [notesRes, usersRes] = await Promise.all([
       fetch('/assets/data/notes.json', { cache: 'no-store' }),
-      fetch('/assets/data/users.json', { cache: 'no-store' })
+      demoMode ? fetch('/assets/data/users.json', { cache: 'no-store' }) : null
     ]);
 
-    if (!notesRes.ok || !usersRes.ok) {
+    if (!notesRes.ok || (usersRes && !usersRes.ok)) {
       throw new Error('Не удалось загрузить моковые данные из /assets/data/');
     }
 
     const notesData = await notesRes.json();
-    const usersData = await usersRes.json();
+    const usersData = usersRes ? await usersRes.json() : [];
 
     this.notes = Array.isArray(notesData) ? notesData.map((n) => ({ ...n })) : [];
     this.users = Array.isArray(usersData) ? usersData.map((u) => ({ ...u })) : [];

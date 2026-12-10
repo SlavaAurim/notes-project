@@ -2,8 +2,12 @@
 
 /**
  * @var Nette\Assets\Registry $assets
+ * @var array{email: string, name: string, role: string}|null $currentUser
+ * @var bool $demoMode
  */
 ?>
+
+<script id="initial-session" type="application/json"><?= json_encode(['user' => $currentUser ?? null, 'demoMode' => $demoMode ?? false], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
 
 <div id="app" v-cloak>
   <!-- Экран ошибки загрузки -->
@@ -464,7 +468,7 @@
           <p v-if="state.authErrorField === 'password'" id="auth-pass-error" class="field-error uk-margin-remove-bottom" role="alert">[[ state.authError ]]</p>
         </div>
 
-        <div v-if="state.users.length" class="auth-demo uk-margin-bottom" role="group" aria-labelledby="auth-demo-label">
+        <div v-if="state.demoMode && state.users.length" class="auth-demo uk-margin-bottom" role="group" aria-labelledby="auth-demo-label">
           <p id="auth-demo-label" class="auth-demo__label uk-margin-small-bottom">Демо-пользователи:</p>
           <div class="app-modal__choices uk-flex uk-flex-wrap">
             <button

@@ -1,3 +1,6 @@
+parameters:
+    demoMode: false
+
 application:
     mapping: App\Presenters\*Presenter
     scanDirs: false
@@ -6,10 +9,21 @@ application:
     errorPresenter:
         4xx: Error
 
+session:
+    expiration: 365 days
+    savePath: %tempDir%/sessions
+    cookieSamesite: Lax
+    autoStart: smart
+
+security:
+    authentication:
+        expiration: 365 days
+
 assets:
     baseUrl: /
 
 services:
     - App\RouterFactory::createRouter
-    - App\Presenters\HomePresenter
+    - App\Presenters\HomePresenter(%demoMode%)
+    - App\Presenters\AuthPresenter
     - App\Presenters\ErrorPresenter
