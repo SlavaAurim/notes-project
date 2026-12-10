@@ -20,7 +20,7 @@
     <div v-else-if="state.ready" class="app-shell">
       <header class="app-header" :class="{ 'app-header--welcome': !showNotes }">
         <a href="/" class="app-header__brand app-brand uk-flex uk-flex-middle" aria-label="Заметки, на главную" @click.prevent="goHome">
-          <img class="app-logo" src="/assets/favicon.svg?v=<?= filemtime(__DIR__ . '/assets/favicon.svg') ?>" width="34" height="34" alt="">
+          <img class="app-logo" src="/assets/logo.svg?v=<?= filemtime(__DIR__ . '/assets/logo.svg') ?>" width="38" height="38" alt="">
           <span class="app-header__title">Заметки</span>
         </a>
 
@@ -366,12 +366,12 @@
         </section>
       </main>
 
-      <main v-else class="welcome uk-flex uk-flex-column uk-flex-center uk-flex-middle uk-text-center uk-padding-small">
+      <main v-else class="welcome uk-flex uk-flex-column uk-flex-center uk-flex-middle uk-text-center uk-padding-small uk-margin-bottom">
         <h1 id="welcome-title" class="welcome__title" tabindex="-1">
-          [[ state.signedOut ? 'Вы вышли из аккаунта' : 'Добро пожаловать в Заметки' ]]
+          [[ state.signedOut ? 'Вы вышли из аккаунта' : 'Добро пожаловать в Заметки!' ]]
         </h1>
         <p v-if="!state.currentUser && !state.signedOut" class="uk-margin-remove-top uk-margin-bottom">
-          Войдите, чтобы открыть свои заметки.
+          Войдите, чтобы открыть приложение.
         </p>
         <button v-if="state.currentUser" type="button" class="app-button uk-button uk-button-primary" @click="showNotesView">
           К заметкам
