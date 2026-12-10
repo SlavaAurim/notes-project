@@ -18,32 +18,14 @@
 
     <!-- Основной интерфейс приложения -->
     <div v-else-if="state.ready" class="app-shell">
-      <!-- Десктоп-шапка -->
-      <header class="app-header">
-        <div class="app-header__brand">
-          <svg class="app-logo" width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="header-logo-star" x1="24" y1="6" x2="35" y2="17" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#FFD426"/>
-                <stop offset="100%" stop-color="#FFAE00"/>
-              </linearGradient>
-            </defs>
-            <rect x="7.4" y="8.6" width="2.4" height="5.4" rx="1.2" transform="rotate(-44 8.6 11.3)" fill="#FFD016"/>
-            <rect x="12.6" y="5.7" width="2.4" height="5.4" rx="1.2" transform="rotate(-17 13.8 8.4)" fill="#FFD016"/>
-            <rect x="7" y="11" width="23" height="23" rx="5.5" transform="rotate(-12 18.5 22.5)" fill="#5D17EB"/>
-            <g transform="translate(20 21) rotate(-9)">
-              <path d="M-6.5 -11H3.6C4.4 -11 5 -10.5 5.2 -9.7C5.7 -7.4 7.4 -5.7 9.7 -5.2C10.5 -5 11 -4.4 11 -3.6V6.5C11 9 9 11 6.5 11H-6.5C-9 11 -11 9 -11 6.5V-6.5C-11 -9 -9 -11 -6.5 -11Z" fill="#FFFFFF"/>
-              <rect x="-6.5" y="-5.2" width="9.5" height="2.6" rx="1.3" fill="#6F2DF5"/>
-              <rect x="-6.5" y="-0.7" width="13.2" height="2.6" rx="1.3" fill="#6F2DF5"/>
-              <rect x="-6.5" y="3.8" width="7.2" height="2.6" rx="1.3" fill="#6F2DF5"/>
-            </g>
-            <path d="M29.6 5.4C30 4.6 31.1 4.6 31.5 5.4L32.8 8.1C33 8.4 33.3 8.7 33.7 8.7L36.6 9.1C37.5 9.3 37.9 10.3 37.2 10.9L35.1 13C34.8 13.2 34.7 13.6 34.8 14L35.3 16.9C35.4 17.8 34.5 18.4 33.7 18L31.1 16.6C30.8 16.4 30.4 16.4 30 16.6L27.4 18C26.6 18.4 25.7 17.8 25.8 16.9L26.3 14C26.4 13.6 26.3 13.2 26 13L23.9 10.9C23.2 10.3 23.6 9.3 24.5 9.1L27.4 8.7C27.8 8.7 28.1 8.4 28.3 8.1L29.6 5.4Z" fill="url(#header-logo-star)"/>
-          </svg>
-          <h1 class="app-header__title">Заметки</h1>
-        </div>
+      <header class="app-header" :class="{ 'app-header--welcome': !showNotes }">
+        <a href="/" class="app-header__brand app-brand uk-flex uk-flex-middle" aria-label="Заметки, на главную" @click.prevent="goHome">
+          <img class="app-logo" src="/assets/favicon.svg" width="34" height="34" alt="">
+          <span class="app-header__title">Заметки</span>
+        </a>
 
-        <div class="app-header__main">
-          <div v-if="state.currentUser" class="app-header__search">
+        <div class="app-header__main uk-flex uk-flex-between uk-flex-middle">
+          <div v-if="showNotes" class="app-header__search">
             <span class="app-header__search-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             </span>
@@ -65,7 +47,7 @@
             </button>
           </div>
 
-          <div class="app-header__actions">
+          <div class="app-header__actions uk-margin-auto-left uk-flex uk-flex-middle">
             <div v-if="state.currentUser" class="user-chip">
               <span class="user-chip__icon" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -74,14 +56,14 @@
               <button
                 type="button"
                 class="btn-icon user-chip__logout"
-                title="Выйти или сменить пользователя"
+                title="Выйти из аккаунта"
                 aria-label="Выйти из аккаунта"
-                @click="logoutToModal"
+                @click="logout"
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
               </button>
             </div>
-            <button v-else type="button" class="uk-button uk-button-default" @click="openAuthModal">
+            <button v-else type="button" class="app-button uk-button uk-button-default" @click="openAuthModal">
               Войти
             </button>
           </div>
@@ -89,7 +71,7 @@
       </header>
 
       <!-- Рабочая область -->
-      <main class="app-layout" v-if="state.currentUser">
+      <main class="app-layout" v-if="showNotes">
         <!-- Левая колонка / экран списка на смартфоне -->
         <aside
           class="note-list-pane"
@@ -97,28 +79,11 @@
         >
           <!-- Мобильная шапка списка -->
           <div class="mobile-list-header">
-            <div class="mobile-list-header__top">
-              <div class="mobile-list-header__brand">
-                <svg class="app-logo" width="30" height="30" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="mobile-logo-star" x1="24" y1="6" x2="35" y2="17" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stop-color="#FFD426"/>
-                      <stop offset="100%" stop-color="#FFAE00"/>
-                    </linearGradient>
-                  </defs>
-                  <rect x="7.4" y="8.6" width="2.4" height="5.4" rx="1.2" transform="rotate(-44 8.6 11.3)" fill="#FFD016"/>
-                  <rect x="12.6" y="5.7" width="2.4" height="5.4" rx="1.2" transform="rotate(-17 13.8 8.4)" fill="#FFD016"/>
-                  <rect x="7" y="11" width="23" height="23" rx="5.5" transform="rotate(-12 18.5 22.5)" fill="#5D17EB"/>
-                  <g transform="translate(20 21) rotate(-9)">
-                    <path d="M-6.5 -11H3.6C4.4 -11 5 -10.5 5.2 -9.7C5.7 -7.4 7.4 -5.7 9.7 -5.2C10.5 -5 11 -4.4 11 -3.6V6.5C11 9 9 11 6.5 11H-6.5C-9 11 -11 9 -11 6.5V-6.5C-11 -9 -9 -11 -6.5 -11Z" fill="#FFFFFF"/>
-                    <rect x="-6.5" y="-5.2" width="9.5" height="2.6" rx="1.3" fill="#6F2DF5"/>
-                    <rect x="-6.5" y="-0.7" width="13.2" height="2.6" rx="1.3" fill="#6F2DF5"/>
-                    <rect x="-6.5" y="3.8" width="7.2" height="2.6" rx="1.3" fill="#6F2DF5"/>
-                  </g>
-                  <path d="M29.6 5.4C30 4.6 31.1 4.6 31.5 5.4L32.8 8.1C33 8.4 33.3 8.7 33.7 8.7L36.6 9.1C37.5 9.3 37.9 10.3 37.2 10.9L35.1 13C34.8 13.2 34.7 13.6 34.8 14L35.3 16.9C35.4 17.8 34.5 18.4 33.7 18L31.1 16.6C30.8 16.4 30.4 16.4 30 16.6L27.4 18C26.6 18.4 25.7 17.8 25.8 16.9L26.3 14C26.4 13.6 26.3 13.2 26 13L23.9 10.9C23.2 10.3 23.6 9.3 24.5 9.1L27.4 8.7C27.8 8.7 28.1 8.4 28.3 8.1L29.6 5.4Z" fill="url(#mobile-logo-star)"/>
-                </svg>
-                <h1 class="mobile-list-header__title">Заметки</h1>
-              </div>
+            <div class="mobile-list-header__top uk-flex uk-flex-between uk-flex-middle">
+              <a href="/" class="mobile-list-header__brand app-brand uk-flex uk-flex-middle" aria-label="Заметки, на главную" @click.prevent="goHome">
+                <img class="app-logo" src="/assets/favicon.svg" width="30" height="30" alt="">
+                <span class="mobile-list-header__title">Заметки</span>
+              </a>
 
               <div class="user-chip">
                 <span class="user-chip__icon" aria-hidden="true">
@@ -128,9 +93,9 @@
                 <button
                   type="button"
                   class="btn-icon user-chip__logout"
-                  title="Выйти или сменить пользователя"
+                  title="Выйти из аккаунта"
                   aria-label="Выйти из аккаунта"
-                  @click="logoutToModal"
+                  @click="logout"
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                 </button>
@@ -199,7 +164,7 @@
             <article
               v-for="note in state.notes"
               :key="note.id"
-              class="note-card"
+              class="app-card note-card"
               :class="[
                 'note-card--' + getCardColor(note),
                 { 'note-card--active': !state.isCreating && state.selectedId === note.id }
@@ -207,7 +172,9 @@
               @click="selectNote(note)"
             >
               <div class="note-card__header">
-                <h2 class="note-card__title">[[ note.title ]]</h2>
+                <h2 class="note-card__title">
+                  <button type="button" class="note-card__open" @click.stop="selectNote(note)">[[ note.title ]]</button>
+                </h2>
                 <div v-if="note.external_url" class="note-card__quick-actions" @click.stop>
                   <a
                     :href="note.external_url"
@@ -253,7 +220,7 @@
             <p class="empty-state__text">
               Кликните по любой карточке слева для просмотра и редактирования.
             </p>
-            <button type="button" class="uk-button uk-button-primary" @click="startNewNote">
+            <button type="button" class="app-button uk-button uk-button-primary" @click="startNewNote">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
               Новая заметка
             </button>
@@ -284,18 +251,21 @@
                 type="text"
                 class="note-editor__title"
                 placeholder="Название заметки"
+                aria-label="Название заметки"
+                :aria-invalid="Boolean(state.fieldErrors.title)"
+                :aria-describedby="state.fieldErrors.title ? 'note-title-error' : null"
                 maxlength="200"
               >
               <button
                 type="button"
-                class="uk-button uk-button-primary note-editor__new-btn"
+                class="app-button uk-button uk-button-primary note-editor__new-btn"
                 @click="startNewNote"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
                 Новая заметка
               </button>
             </div>
-            <div v-if="state.fieldErrors.title" class="field-error">[[ state.fieldErrors.title ]]</div>
+            <div v-if="state.fieldErrors.title" id="note-title-error" class="field-error">[[ state.fieldErrors.title ]]</div>
 
             <!-- Строка статуса -->
             <div class="note-editor__status">
@@ -310,14 +280,17 @@
             <div class="note-editor__body-wrap">
               <textarea
                 v-model="state.draft.content"
-                class="note-editor__textarea"
+                class="app-field note-editor__textarea"
                 placeholder="Начните писать текст заметки..."
+                aria-label="Текст заметки"
+                :aria-invalid="Boolean(state.fieldErrors.content)"
+                :aria-describedby="state.fieldErrors.content ? 'note-content-error' : null"
               ></textarea>
-              <div v-if="state.fieldErrors.content" class="field-error">[[ state.fieldErrors.content ]]</div>
+              <div v-if="state.fieldErrors.content" id="note-content-error" class="field-error">[[ state.fieldErrors.content ]]</div>
             </div>
 
             <!-- Компактная панель настроек: цвет и внешний URL -->
-            <div class="note-toolbar">
+            <div class="app-card note-toolbar">
               <div class="note-toolbar__group">
                 <span class="note-toolbar__label">Цвет</span>
                 <div class="color-palette" role="radiogroup" aria-label="Цвет заметки">
@@ -351,6 +324,8 @@
                     :class="{ 'external-url-field__input--error': state.fieldErrors.external_url }"
                     placeholder="Внешняя ссылка (https://...)"
                     aria-label="Внешняя ссылка"
+                    :aria-invalid="Boolean(state.fieldErrors.external_url)"
+                    :aria-describedby="state.fieldErrors.external_url ? 'note-url-error' : null"
                   >
                 </div>
                 <a
@@ -358,7 +333,7 @@
                   :href="safeExternalUrl"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="uk-button uk-button-default btn-compact external-url-field__open-btn"
+                  class="app-button uk-button uk-button-default btn-compact external-url-field__open-btn"
                   title="Открыть внешнюю ссылку"
                   aria-label="Открыть внешнюю ссылку"
                 >
@@ -366,16 +341,16 @@
                 </a>
               </div>
             </div>
-            <div v-if="state.fieldErrors.external_url" class="field-error" style="margin: 6px 0 0;">
+            <div v-if="state.fieldErrors.external_url" id="note-url-error" class="field-error">
               [[ state.fieldErrors.external_url ]]
             </div>
 
             <!-- Действия десктоп-редактора -->
             <div class="note-editor__actions">
-              <button type="button" class="uk-button uk-button-primary" @click="saveNote">
+              <button type="button" class="app-button uk-button uk-button-primary" @click="saveNote">
                 Сохранить
               </button>
-              <button type="button" class="uk-button uk-button-danger-outline" @click="deleteActiveNote()">
+              <button type="button" class="app-button uk-button uk-button-danger-outline" @click="deleteActiveNote()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
                 Удалить
               </button>
@@ -383,7 +358,7 @@
 
             <!-- Нижняя фиксированная кнопка на смартфоне -->
             <div class="mobile-editor-footer">
-              <button type="button" class="uk-button uk-button-primary mobile-editor-footer__save" @click="saveNote">
+              <button type="button" class="app-button uk-button uk-button-primary mobile-editor-footer__save" @click="saveNote">
                 Сохранить
               </button>
             </div>
@@ -391,80 +366,87 @@
         </section>
       </main>
 
-      <!-- Экран если пользователь нажал «Выйти» -->
-      <div v-else class="empty-state" style="min-height: calc(100vh - var(--header-height));">
-        <h2 class="empty-state__title">Вы вышли из аккаунта</h2>
-        <p class="empty-state__text">Войдите под одним из тестовых пользователей, чтобы продолжить работу с приложением.</p>
-        <button type="button" class="uk-button uk-button-primary" @click="openAuthModal">
-          Открыть окно входа
+      <main v-else class="welcome uk-flex uk-flex-column uk-flex-center uk-flex-middle uk-text-center uk-padding-small">
+        <h1 id="welcome-title" class="welcome__title" tabindex="-1">
+          [[ state.signedOut ? 'Вы вышли из аккаунта' : 'Добро пожаловать в Заметки' ]]
+        </h1>
+        <p v-if="!state.currentUser && !state.signedOut" class="uk-margin-remove-top uk-margin-bottom">
+          Войдите, чтобы открыть свои заметки.
+        </p>
+        <button v-if="state.currentUser" type="button" class="app-button uk-button uk-button-primary" @click="showNotesView">
+          К заметкам
         </button>
-      </div>
+        <button v-else type="button" class="app-button uk-button uk-button-primary" @click="openAuthModal">
+          Войти в заметки
+        </button>
+      </main>
     </div>
 
     <!-- Модальное окно подтверждения действия -->
-    <div id="confirm-modal" class="app-modal app-modal--confirm" uk-modal>
-      <div class="uk-modal-dialog">
-        <div class="app-modal__body">
-          <h3 class="app-modal__title">[[ state.confirm.title ]]</h3>
-          <p class="app-modal__message">[[ state.confirm.message ]]</p>
+    <div id="confirm-modal" class="app-modal app-modal--confirm uk-flex-top" uk-modal="container: false">
+      <div class="uk-modal-dialog app-card uk-margin-auto-vertical" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+        <div class="uk-padding-small">
+          <h2 id="confirm-title" class="app-modal__title">[[ state.confirm.title ]]</h2>
+          <p id="confirm-message" class="app-modal__message">[[ state.confirm.message ]]</p>
         </div>
-        <div class="app-modal__footer">
-          <button type="button" class="uk-button uk-button-default" @click="resolveConfirm(false)">
-            [[ state.confirm.cancelLabel ]]
+        <div class="app-modal__footer uk-padding-small uk-flex uk-flex-right uk-flex-middle uk-flex-wrap">
+          <button type="button" class="app-button uk-button uk-button-default" autofocus @click="resolveConfirm('cancel')">
+            Отмена
           </button>
           <button
             type="button"
-            class="uk-button"
-            :class="state.confirm.danger ? 'uk-button-danger' : 'uk-button-primary'"
-            @click="resolveConfirm(true)"
+            class="app-button uk-button"
+            :class="state.confirm.danger ? 'uk-button-danger' : 'uk-button-default'"
+            @click="resolveConfirm('confirm')"
           >
             [[ state.confirm.confirmLabel ]]
+          </button>
+          <button v-if="state.confirm.saveLabel" type="button" class="app-button uk-button uk-button-primary" @click="resolveConfirm('save')">
+            [[ state.confirm.saveLabel ]]
           </button>
         </div>
       </div>
     </div>
 
     <!-- Модальное окно авторизации (.auth-modal) -->
-    <div id="auth-modal" class="app-modal auth-modal" uk-modal>
-      <div class="uk-modal-dialog">
-        <button class="uk-modal-close-default" type="button" uk-close></button>
-        <div class="app-modal__body">
-          <h2 class="app-modal__title uk-text-center">Вход в приложение</h2>
+    <div id="auth-modal" class="app-modal uk-flex-top" uk-modal="container: false">
+      <div class="uk-modal-dialog app-card uk-margin-auto-vertical uk-padding-small" aria-labelledby="auth-title">
+        <button class="btn-icon uk-modal-close-default" type="button" aria-label="Закрыть окно входа" uk-close></button>
+        <h2 id="auth-title" class="app-modal__title uk-margin-bottom">Вход в заметки</h2>
 
-          <form @submit.prevent="submitAuthForm" class="uk-form-stacked">
-            <div class="uk-margin-small">
-              <label class="uk-form-label" for="auth-email">Email</label>
-              <input id="auth-email" v-model="state.authEmail" type="email" class="uk-input app-input" required>
-            </div>
-            <div class="uk-margin-small">
-              <label class="uk-form-label" for="auth-pass">Пароль</label>
-              <input id="auth-pass" v-model="state.authPassword" type="password" class="uk-input app-input" placeholder="Любой (или выберите ниже)" required>
-            </div>
+        <form @submit.prevent="submitAuthForm" class="uk-form-stacked">
+          <div class="uk-margin-small-bottom">
+            <label class="uk-form-label" for="auth-email">Электронная почта</label>
+            <input id="auth-email" v-model="state.authEmail" type="email" class="uk-input app-field" autocomplete="username" autofocus required
+              :aria-invalid="state.authErrorField === 'email'" :aria-describedby="state.authErrorField === 'email' ? 'auth-email-error' : null">
+            <p v-if="state.authErrorField === 'email'" id="auth-email-error" class="field-error uk-margin-remove-bottom" role="alert">[[ state.authError ]]</p>
+          </div>
+          <div class="uk-margin-bottom">
+            <label class="uk-form-label" for="auth-pass">Пароль</label>
+            <input id="auth-pass" v-model="state.authPassword" type="password" class="uk-input app-field" autocomplete="current-password" required
+              :aria-invalid="state.authErrorField === 'password'" :aria-describedby="state.authErrorField === 'password' ? 'auth-pass-error' : null">
+            <p v-if="state.authErrorField === 'password'" id="auth-pass-error" class="field-error uk-margin-remove-bottom" role="alert">[[ state.authError ]]</p>
+          </div>
 
-            <div v-if="state.authError" class="field-error" style="margin-bottom: 10px;">
-              [[ state.authError ]]
+          <div v-if="state.users.length" class="auth-demo uk-margin-bottom" role="group" aria-labelledby="auth-demo-label">
+            <p id="auth-demo-label" class="auth-demo__label uk-margin-small-bottom">Демо-пользователи:</p>
+            <div class="app-modal__choices uk-flex uk-flex-wrap">
+              <button
+                v-for="u in state.users"
+                :key="u.email"
+                type="button"
+                class="app-button uk-button uk-button-default btn-compact"
+                @click="fillDemoUser(u)"
+              >
+                [[ u.name ]]
+              </button>
             </div>
+          </div>
 
-            <div style="margin-bottom: 18px;">
-              <div class="app-modal__hint">Быстрый выбор профиля:</div>
-              <div class="auth-modal__demo-chips">
-                <button
-                  v-for="u in state.users"
-                  :key="u.email"
-                  type="button"
-                  class="note-filters__chip"
-                  @click="fillDemoUser(u)"
-                >
-                  [[ u.name ]] ([[ u.role ]])
-                </button>
-              </div>
-            </div>
-
-            <button type="submit" class="uk-button uk-button-primary uk-width-1-1">
-              Войти
-            </button>
-          </form>
-        </div>
+          <button type="submit" class="app-button uk-button uk-button-primary uk-width-1-1">
+            Войти
+          </button>
+        </form>
       </div>
     </div>
   </div>

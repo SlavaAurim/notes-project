@@ -13,6 +13,7 @@
   --danger: #c62828;
   --danger-hover: #a92020;
   --danger-border: #eabcbc;
+  --card-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
 
   --radius-card: 14px;
   --radius-control: 9px;
@@ -67,7 +68,7 @@ body {
 }
 
 /* Единый стиль всех кнопок (переопределяет UIkit) */
-.uk-button {
+.app-button {
   height: 38px;
   padding: 0 16px;
   border-radius: var(--radius-control);
@@ -87,12 +88,12 @@ body {
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.uk-button:focus-visible {
+.app-button:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px rgba(47, 91, 234, 0.22);
 }
 
-.uk-button.btn-compact {
+.app-button.btn-compact {
   height: 32px;
   padding: 0 11px;
   border-radius: 8px;
@@ -100,57 +101,57 @@ body {
   gap: 5px;
 }
 
-.uk-button.btn-compact SVG {
+.app-button.btn-compact SVG {
   min-width: 13px;
 }
 
-.uk-button-default {
+.app-button.uk-button-default {
   background-color: var(--bg-surface);
   color: var(--text-primary);
   border: 1px solid var(--border-color);
 }
 
-.uk-button-default:hover,
-.uk-button-default:focus {
+.app-button.uk-button-default:hover,
+.app-button.uk-button-default:focus {
   background-color: #f3f1ec;
   border-color: #cbc7bd;
   color: var(--text-primary);
   text-decoration: none;
 }
 
-.uk-button-primary {
+.app-button.uk-button-primary {
   background-color: var(--accent);
   color: #ffffff;
   border: 1px solid transparent;
   box-shadow: 0 1px 2px rgba(47, 91, 234, 0.18);
 }
 
-.uk-button-primary:hover,
-.uk-button-primary:focus {
+.app-button.uk-button-primary:hover,
+.app-button.uk-button-primary:focus {
   background-color: var(--accent-hover);
   color: #ffffff;
 }
 
-.uk-button-danger {
+.app-button.uk-button-danger {
   background-color: var(--danger);
   color: #ffffff;
   border: 1px solid transparent;
 }
 
-.uk-button-danger:hover,
-.uk-button-danger:focus {
+.app-button.uk-button-danger:hover,
+.app-button.uk-button-danger:focus {
   background-color: var(--danger-hover);
   color: #ffffff;
 }
 
-.uk-button-danger-outline {
+.app-button.uk-button-danger-outline {
   background-color: var(--bg-surface);
   color: var(--danger);
   border: 1px solid var(--danger-border);
 }
 
-.uk-button-danger-outline:hover,
-.uk-button-danger-outline:focus {
+.app-button.uk-button-danger-outline:hover,
+.app-button.uk-button-danger-outline:focus {
   background-color: #fdf2f2;
   border-color: var(--danger);
   color: var(--danger);
@@ -179,6 +180,25 @@ body {
   text-decoration: none;
 }
 
+.app-brand:focus-visible,
+.btn-icon:focus-visible,
+.note-card__open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.app-card,
+.app-field {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.app-card {
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
+}
+
 /* ==========================================================================
    3. Шапка приложения (.app-header)
    ========================================================================== */
@@ -203,10 +223,18 @@ body {
 }
 
 .app-header__brand {
-  display: flex;
-  align-items: center;
+  justify-self: start;
+  margin-left: 20px;
+}
+
+.app-brand {
   gap: 10px;
-  padding: 0 20px;
+  color: var(--text-primary);
+}
+
+.app-brand:hover {
+  color: var(--text-primary);
+  text-decoration: none;
 }
 
 .app-logo {
@@ -223,9 +251,6 @@ body {
 }
 
 .app-header__main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 16px;
   padding: 0 24px 0 var(--editor-padding-x);
   min-width: 0;
@@ -297,9 +322,6 @@ body {
 }
 
 .app-header__actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   flex-shrink: 0;
 }
 
@@ -434,12 +456,9 @@ body {
 .note-card {
   position: relative;
   background-color: var(--note-default);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-card);
   padding: 15px 17px;
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
 }
 
 .note-card:hover {
@@ -512,6 +531,21 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1;
+}
+
+.note-card__open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: top;
 }
 
 .note-card__quick-actions {
@@ -669,10 +703,7 @@ body {
   gap: 10px 14px;
   padding: 10px 14px;
   margin: 14px 0 0;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-color);
   border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
 }
 
 .note-toolbar__group {
@@ -896,9 +927,6 @@ body {
   flex: 1;
   padding: 20px 24px;
   border-radius: var(--radius-card);
-  border: 1px solid var(--border-color);
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
   font-family: inherit;
   font-size: 15.5px;
   line-height: 1.65;
@@ -961,6 +989,18 @@ body {
   max-width: 340px;
 }
 
+.welcome {
+  flex: 1;
+  color: var(--text-secondary);
+}
+
+.welcome__title {
+  margin: 0 0 16px;
+  color: var(--text-primary);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+}
+
 /* ==========================================================================
    10. Публичная страница (/s/{token}) и единые модальные окна (.app-modal)
    ========================================================================== */
@@ -991,26 +1031,27 @@ body {
   margin: 20px 0 0;
 }
 
-.app-modal .uk-modal-dialog {
-  border-radius: 16px;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  box-shadow: 0 20px 50px rgba(16, 24, 40, 0.16);
-  overflow: hidden;
-  padding: 0;
-  max-width: 420px;
+.app-modal.uk-modal {
+  background: rgba(31, 35, 40, 0.38);
 }
 
-.app-modal__body {
-  padding: 24px 24px 20px;
+.app-modal .uk-modal-dialog {
+  width: 410px;
+  box-shadow: 0 12px 32px rgba(16, 24, 40, 0.12);
+  transform: none;
+}
+
+.app-modal--confirm .uk-modal-dialog {
+  width: 500px;
 }
 
 .app-modal__title {
   margin: 0 0 8px;
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 700;
   color: var(--text-primary);
   line-height: 1.3;
+  text-align: center;
 }
 
 .app-modal__message {
@@ -1020,44 +1061,52 @@ body {
   color: var(--text-secondary);
 }
 
-.app-modal__subtitle {
-  margin: 0 0 18px;
-  font-size: 13.5px;
-  color: var(--text-secondary);
-}
-
-.app-modal__hint {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
 .app-modal__footer {
-  padding: 14px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  border-top: 1px solid #efede8;
-  background-color: #faf9f7;
+  border-top: 1px solid var(--border-color);
 }
 
-.app-input {
+.app-modal__footer,
+.app-modal__choices {
+  gap: 8px;
+}
+
+.app-modal__footer .app-button {
+  height: auto;
+  min-height: 38px;
+  padding-block: 8px;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.app-modal .uk-modal-close-default {
+  top: 10px;
+  right: 10px;
+}
+
+.app-modal .uk-form-label {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.uk-input.app-field {
   border-radius: var(--radius-control);
-  height: 40px;
-  border: 1px solid var(--border-color);
+  background-color: var(--bg-page);
   font-size: 14.5px;
 }
 
-.app-input:focus {
+.uk-input.app-field:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(47, 91, 234, 0.16);
 }
 
-.auth-modal__demo-chips {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 8px;
+.uk-input.app-field[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.auth-demo__label {
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 /* ==========================================================================
@@ -1071,8 +1120,16 @@ body {
 }
 
 @media (max-width: 959px) {
-  .app-header {
+  .app-header:not(.app-header--welcome) {
     display: none;
+  }
+
+  .app-header--welcome {
+    grid-template-columns: auto 1fr;
+  }
+
+  .app-header__main {
+    padding: 0 16px 0 8px;
   }
 
   .app-layout {
@@ -1102,15 +1159,10 @@ body {
   }
 
   .mobile-list-header__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     gap: 10px;
   }
 
   .mobile-list-header__brand {
-    display: flex;
-    align-items: center;
     gap: 8px;
   }
 

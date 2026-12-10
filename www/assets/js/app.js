@@ -44,6 +44,8 @@ const app = createApp({
       loadError: '',
       users: [],
       currentUser: null,
+      showWelcome: true,
+      signedOut: false,
 
       // Поиск, сортировка и список
       searchInput: '',
@@ -67,20 +69,24 @@ const app = createApp({
       authEmail: 'user@example.com',
       authPassword: '',
       authError: '',
+      authErrorField: '',
 
       // Модалка подтверждения
       confirm: {
         title: 'Подтверждение',
         message: '',
         confirmLabel: 'Продолжить',
-        cancelLabel: 'Отмена',
+        saveLabel: '',
         danger: false
       }
     });
 
     let searchTimer = null;
     let observer = null;
-    let confirmResolver = null;
+    let pendingConfirm = null;
+    let authTrigger = null;
+    let activeHash = window.location.hash;
+    const showNotes = computed(() => Boolean(state.currentUser) && !state.showWelcome);
 
     function attachListObserver() {
       if (observer) {
@@ -167,61 +173,58 @@ const app = createApp({
     }
 
     function confirmModal(message, options = {}) {
-      if (!window.UIkit || !window.UIkit.modal) {
-        return Promise.resolve(window.confirm(message));
-      }
-
-      if (confirmResolver) {
-        confirmResolver(false);
-        confirmResolver = null;
+      if (pendingConfirm) return Promise.resolve('cancel');
+      const modalEl = document.getElementById('confirm-modal');
+      if (!modalEl || !window.UIkit?.modal) {
+        return Promise.resolve(window.confirm(message) ? 'confirm' : 'cancel');
       }
 
       state.confirm = {
         title: options.title || 'Подтверждение',
         message,
         confirmLabel: options.confirmLabel || 'Продолжить',
-        cancelLabel: options.cancelLabel || 'Отмена',
+        saveLabel: options.saveLabel || '',
         danger: Boolean(options.danger)
       };
 
       return new Promise((resolve) => {
-        confirmResolver = resolve;
-        const modalEl = document.getElementById('confirm-modal');
-        if (!modalEl) {
-          confirmResolver = null;
-          resolve(window.confirm(message));
-          return;
-        }
+        pendingConfirm = { resolve, choice: 'cancel', trigger: document.activeElement };
         window.UIkit.modal(modalEl).show();
       });
     }
 
-    function resolveConfirm(accepted) {
-      const resolver = confirmResolver;
-      confirmResolver = null;
-      const modalEl = document.getElementById('confirm-modal');
-      if (modalEl && window.UIkit && window.UIkit.modal) {
-        window.UIkit.modal(modalEl).hide();
-      }
-      if (resolver) {
-        resolver(accepted);
-      }
+    function resolveConfirm(choice) {
+      if (!pendingConfirm) return;
+      pendingConfirm.choice = choice;
+      window.UIkit.modal('#confirm-modal').hide();
     }
 
     function onConfirmModalHidden() {
-      if (confirmResolver) {
-        const resolver = confirmResolver;
-        confirmResolver = null;
-        resolver(false);
-      }
+      if (!pendingConfirm) return;
+      const { resolve, choice, trigger } = pendingConfirm;
+      pendingConfirm = null;
+      queueMicrotask(() => {
+        trigger?.focus({ preventScroll: true });
+        resolve(choice);
+      });
     }
 
-    async function guardUnsaved() {
+    async function guardUnsaved(saveLabel, confirmLabel = 'Без сохранения') {
       if (!isDirty.value) return true;
-      return confirmModal('Есть несохранённые изменения. Закрыть без сохранения?', {
+      const choice = await confirmModal('Сохранить изменения перед тем, как продолжить?', {
         title: 'Несохранённые изменения',
-        confirmLabel: 'Закрыть'
+        confirmLabel,
+        saveLabel
       });
+      if (choice === 'save') {
+        const saved = saveNote({ updateHash: false });
+        if (!saved) {
+          await nextTick();
+          document.querySelector('.note-editor [aria-invalid="true"]')?.focus();
+        }
+        return saved;
+      }
+      return choice === 'confirm';
     }
 
     // Цвет карточки в списке: для активной заметки сразу показываем цвет из редактора
@@ -253,10 +256,12 @@ const app = createApp({
       refreshList(false);
     }
 
-    function setHash(hash) {
-      if (window.location.hash !== hash) {
-        window.location.hash = hash;
-      }
+    function setHash(hash, { replace = false } = {}) {
+      activeHash = hash;
+      if (window.location.hash === hash) return;
+      const url = window.location.pathname + window.location.search + hash;
+      if (replace) window.history.replaceState(null, '', url);
+      else window.history.pushState(null, '', url);
     }
 
     function openNoteIntoDraft(note, { updateHash = true } = {}) {
@@ -276,7 +281,7 @@ const app = createApp({
       if (!state.isCreating && state.selectedId === note.id && state.mobileView === 'editor') {
         return;
       }
-      if (!(await guardUnsaved())) return;
+      if (!(await guardUnsaved('Сохранить и открыть'))) return;
       const fresh = service.getNoteById(note.id, state.currentUser);
       if (fresh) {
         openNoteIntoDraft(fresh);
@@ -284,7 +289,11 @@ const app = createApp({
     }
 
     async function startNewNote() {
-      if (!(await guardUnsaved())) return;
+      if (!(await guardUnsaved('Сохранить и создать'))) return;
+      openNewDraft();
+    }
+
+    function openNewDraft({ updateHash = true } = {}) {
       state.isCreating = true;
       state.selectedId = null;
       const d = emptyDraft();
@@ -293,7 +302,7 @@ const app = createApp({
       state.savedSnapshot = JSON.stringify(d);
       state.fieldErrors = {};
       state.mobileView = 'editor';
-      setHash('#/new');
+      if (updateHash) setHash('#/new');
       nextTick(() => {
         const el = document.getElementById('note-title-input');
         if (el) el.focus();
@@ -301,13 +310,29 @@ const app = createApp({
     }
 
     async function backToListMobile() {
-      if (!(await guardUnsaved())) return;
-      state.mobileView = 'list';
+      if (!(await guardUnsaved('Сохранить и вернуться'))) return;
       setHash('#/');
+      openNotesList();
     }
 
-    function saveNote() {
-      if (!state.currentUser) return;
+    function clearEditor() {
+      state.selectedId = null;
+      state.isCreating = false;
+      state.draft = emptyDraft();
+      state.savedSnapshot = JSON.stringify(state.draft);
+      state.fieldErrors = {};
+      state.mobileView = 'list';
+    }
+
+    function openNotesList() {
+      clearEditor();
+      if (window.innerWidth >= 960 && state.notes.length > 0) {
+        openNoteIntoDraft(state.notes[0], { updateHash: false });
+      }
+    }
+
+    function saveNote({ updateHash = true } = {}) {
+      if (!showNotes.value) return false;
       state.fieldErrors = {};
 
       if (state.isCreating) {
@@ -315,12 +340,12 @@ const app = createApp({
         if (!res.ok) {
           state.fieldErrors = res.fields || {};
           notify('Проверьте заполнение полей', 'warning');
-          return;
+          return false;
         }
         refreshList(false);
-        openNoteIntoDraft(res.note);
+        openNoteIntoDraft(res.note, { updateHash });
         notify('Заметка создана', 'success');
-        return;
+        return true;
       }
 
       const res = service.updateNote(state.selectedId, state.draft, state.currentUser);
@@ -331,7 +356,7 @@ const app = createApp({
         } else {
           notify(res.error || 'Ошибка сохранения', 'danger');
         }
-        return;
+        return false;
       }
 
       const d = noteToDraft(res.note);
@@ -339,21 +364,16 @@ const app = createApp({
       state.savedSnapshot = JSON.stringify(d);
       refreshList(false);
       notify('Заметка сохранена', 'success');
+      return true;
     }
 
     async function deleteActiveNote(targetNote = null) {
       const id = targetNote ? targetNote.id : state.selectedId;
       const title = targetNote ? targetNote.title : state.draft.title;
       if (!id && state.isCreating) {
-        state.isCreating = false;
-        state.mobileView = 'list';
-        if (state.notes.length > 0 && window.innerWidth >= 960) {
-          openNoteIntoDraft(state.notes[0]);
-        } else {
-          state.draft = emptyDraft();
-          state.savedSnapshot = JSON.stringify(emptyDraft());
-          setHash('#/');
-        }
+        if (!(await guardUnsaved('Сохранить и закрыть'))) return;
+        setHash('#/');
+        openNotesList();
         return;
       }
       if (!id) return;
@@ -363,7 +383,7 @@ const app = createApp({
         confirmLabel: 'Удалить',
         danger: true
       });
-      if (!confirmed) return;
+      if (confirmed !== 'confirm') return;
 
       const res = service.deleteNote(id, state.currentUser);
       if (!res.ok) {
@@ -375,16 +395,8 @@ const app = createApp({
       refreshList(false);
 
       if (state.selectedId === id) {
-        state.selectedId = null;
-        state.isCreating = false;
-        if (window.innerWidth >= 960 && state.notes.length > 0) {
-          openNoteIntoDraft(state.notes[0]);
-        } else {
-          state.draft = emptyDraft();
-          state.savedSnapshot = JSON.stringify(emptyDraft());
-          state.mobileView = 'list';
-          setHash('#/');
-        }
+        setHash('#/');
+        openNotesList();
       }
     }
 
@@ -398,46 +410,55 @@ const app = createApp({
       refreshList(true);
     }
 
-    function applyLoginUser(user) {
-      state.currentUser = { ...user };
+    function showNotesView() {
+      state.showWelcome = false;
       refreshList(true);
-      if (window.innerWidth >= 960) {
-        const currentStillVisible = state.notes.find((n) => n.id === state.selectedId);
-        if (currentStillVisible) {
-          openNoteIntoDraft(currentStillVisible, { updateHash: false });
-        } else if (state.notes.length > 0) {
-          openNoteIntoDraft(state.notes[0]);
-        } else {
-          state.selectedId = null;
-          state.draft = emptyDraft();
-          state.savedSnapshot = JSON.stringify(emptyDraft());
-        }
-      } else {
-        state.mobileView = 'list';
-      }
+      applyNotesRoute(window.location.hash);
     }
 
-    function openAuthModal() {
+    function openAuthModal(event) {
       state.authError = '';
-      state.authEmail = state.currentUser?.email || 'user@example.com';
+      state.authErrorField = '';
+      state.authEmail = 'user@example.com';
       state.authPassword = '';
       if (window.UIkit && window.UIkit.modal) {
+        authTrigger = event.currentTarget;
         window.UIkit.modal('#auth-modal').show();
       }
     }
 
-    function logoutToModal() {
+    function onAuthModalHidden() {
+      const target = showNotes.value
+        ? document.querySelector(window.innerWidth >= 960 ? '.app-header input[type="search"]' : '.mobile-list-header input[type="search"]')
+        : authTrigger;
+      authTrigger = null;
+      queueMicrotask(() => target?.focus({ preventScroll: true }));
+    }
+
+    function showWelcomeView() {
+      state.showWelcome = true;
+      clearEditor();
+      setHash('', { replace: true });
+      nextTick(() => document.getElementById('welcome-title')?.focus());
+    }
+
+    async function goHome() {
+      if (!(await guardUnsaved('Сохранить и перейти на главную'))) return;
+      state.signedOut = false;
+      showWelcomeView();
+    }
+
+    async function logout() {
+      if (!(await guardUnsaved('Сохранить и выйти', 'Выйти без сохранения'))) return;
       clearTimeout(searchTimer);
       state.currentUser = null;
       state.searchInput = '';
       state.searchQuery = '';
       state.notes = [];
       state.total = 0;
-      state.selectedId = null;
-      state.isCreating = false;
-      state.draft = emptyDraft();
-      state.savedSnapshot = JSON.stringify(emptyDraft());
-      openAuthModal();
+      state.hasMore = false;
+      state.signedOut = true;
+      showWelcomeView();
     }
 
     function submitAuthForm() {
@@ -445,13 +466,19 @@ const app = createApp({
       const user = service.findUserByEmail(state.authEmail);
       if (!user) {
         state.authError = 'Пользователь с таким email не найден';
+        state.authErrorField = 'email';
+        document.getElementById('auth-email')?.focus();
         return;
       }
       if (!state.authPassword.trim()) {
-        state.authError = 'Введите пароль (для демо подойдёт подсказка ниже)';
+        state.authError = 'Введите пароль или выберите демо-пользователя';
+        state.authErrorField = 'password';
+        document.getElementById('auth-pass')?.focus();
         return;
       }
-      applyLoginUser(user);
+      state.currentUser = { ...user };
+      state.signedOut = false;
+      showNotesView();
       if (window.UIkit && window.UIkit.modal) {
         window.UIkit.modal('#auth-modal').hide();
       }
@@ -462,15 +489,13 @@ const app = createApp({
       state.authEmail = user.email;
       state.authPassword = user.password_hint || 'demo123';
       state.authError = '';
+      state.authErrorField = '';
     }
 
-    function applyHashRoute() {
-      if (!state.currentUser) return;
-
-      const hash = window.location.hash || '#/';
-
+    function applyNotesRoute(hash) {
+      activeHash = hash;
       if (hash === '#/new') {
-        if (!state.isCreating) startNewNote();
+        openNewDraft({ updateHash: false });
         return;
       }
 
@@ -480,15 +505,21 @@ const app = createApp({
         const note = service.getNoteById(id, state.currentUser);
         if (note) {
           openNoteIntoDraft(note, { updateHash: false });
-        } else {
-          state.mobileView = 'list';
+          return;
         }
-        return;
       }
 
-      state.mobileView = 'list';
-      if (window.innerWidth >= 960 && !state.selectedId && !state.isCreating && state.notes.length > 0) {
-        openNoteIntoDraft(state.notes[0], { updateHash: false });
+      openNotesList();
+    }
+
+    async function applyHashRoute() {
+      if (!showNotes.value || pendingConfirm) return;
+      const hash = window.location.hash;
+      if (hash === activeHash) return;
+      if (await guardUnsaved('Сохранить и перейти')) {
+        applyNotesRoute(window.location.hash);
+      } else {
+        setHash(activeHash, { replace: true });
       }
     }
 
@@ -506,7 +537,7 @@ const app = createApp({
 
     function handleKeydown(e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
-        if (state.currentUser && (state.selectedId || state.isCreating)) {
+        if (showNotes.value && !pendingConfirm && (state.selectedId || state.isCreating)) {
           e.preventDefault();
           saveNote();
         }
@@ -526,33 +557,21 @@ const app = createApp({
       window.addEventListener('hashchange', applyHashRoute);
       if (window.UIkit && window.UIkit.util) {
         window.UIkit.util.on('#confirm-modal', 'hidden', onConfirmModalHidden);
+        window.UIkit.util.on('#auth-modal', 'hidden', onAuthModalHidden);
       }
 
       try {
         await service.init();
         state.users = service.getUsers();
-        const defaultUser = state.users[0] || {
-          email: 'user@example.com',
-          name: 'Вячеслав',
-          role: 'user'
-        };
-        state.currentUser = { ...defaultUser };
-        refreshList(true);
         state.ready = true;
-        applyHashRoute();
-        attachListObserver();
       } catch (err) {
         state.loadError = err.message || 'Ошибка загрузки';
       }
     });
 
     watch(
-      () => Boolean(state.currentUser),
-      (loggedIn) => {
-        if (state.ready && loggedIn) {
-          attachListObserver();
-        }
-      }
+      showNotes,
+      attachListObserver
     );
 
     onBeforeUnmount(() => {
@@ -566,6 +585,7 @@ const app = createApp({
     return {
       PALETTE,
       state,
+      showNotes,
       isDirty,
       editorStatusText,
       safeExternalUrl,
@@ -583,7 +603,9 @@ const app = createApp({
       setSort,
       resolveConfirm,
       openAuthModal,
-      logoutToModal,
+      goHome,
+      showNotesView,
+      logout,
       submitAuthForm,
       fillDemoUser,
       clearSearch: () => {

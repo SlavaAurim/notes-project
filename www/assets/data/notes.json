@@ -98,5 +98,185 @@
     "external_url": "http://notes/",
     "created_at": "2026-11-05T08:00:00Z",
     "updated_at": "2026-11-09T14:10:00Z"
+  },
+  {
+    "id": 11,
+    "owner_email": "user@example.com",
+    "title": "Вопросы к созвону",
+    "content": "Уточнить сроки, ответственных и формат итоговой встречи.",
+    "color": "pastel-1",
+    "external_url": null,
+    "created_at": "2026-11-04T09:00:00Z",
+    "updated_at": "2026-11-04T09:00:00Z"
+  },
+  {
+    "id": 12,
+    "owner_email": "user@example.com",
+    "title": "Маршрут на выходные",
+    "content": "Утром пройти через парк, после обеда заглянуть на выставку.",
+    "color": "pastel-2",
+    "external_url": null,
+    "created_at": "2026-11-03T09:00:00Z",
+    "updated_at": "2026-11-03T09:00:00Z"
+  },
+  {
+    "id": 13,
+    "owner_email": "user@example.com",
+    "title": "Идеи для коротких заметок",
+    "content": "Одна мысль на карточку. Для списка дел добавить глагол в начало строки.",
+    "color": "pastel-3",
+    "external_url": null,
+    "created_at": "2026-11-02T09:00:00Z",
+    "updated_at": "2026-11-02T09:00:00Z"
+  },
+  {
+    "id": 14,
+    "owner_email": "user@example.com",
+    "title": "Порядок резервного копирования",
+    "content": "Проверить свободное место и сделать пробное восстановление из копии.",
+    "color": "pastel-4",
+    "external_url": null,
+    "created_at": "2026-11-01T09:00:00Z",
+    "updated_at": "2026-11-01T09:00:00Z"
+  },
+  {
+    "id": 15,
+    "owner_email": "user@example.com",
+    "title": "Что взять в поездку",
+    "content": "Зарядка, наушники, бутылка для воды и бумажный блокнот.",
+    "color": "pastel-5",
+    "external_url": null,
+    "created_at": "2026-10-31T09:00:00Z",
+    "updated_at": "2026-10-31T09:00:00Z"
+  },
+  {
+    "id": 16,
+    "owner_email": "user@example.com",
+    "title": "Рабочее место",
+    "content": "Переставить лампу и убрать провода у монитора.",
+    "color": "pastel-6",
+    "external_url": null,
+    "created_at": "2026-10-30T09:00:00Z",
+    "updated_at": "2026-10-30T09:00:00Z"
+  },
+  {
+    "id": 17,
+    "owner_email": "user@example.com",
+    "title": "Темы для обсуждения",
+    "content": "Собрать обратную связь по навигации и выбрать одну правку на неделю.",
+    "color": "pastel-7",
+    "external_url": null,
+    "created_at": "2026-10-29T09:00:00Z",
+    "updated_at": "2026-10-29T09:00:00Z"
+  },
+  {
+    "id": 18,
+    "owner_email": "user@example.com",
+    "title": "Чеклист перед созвоном",
+    "content": "Проверить микрофон и открыть список вопросов.",
+    "color": "pastel-8",
+    "external_url": null,
+    "created_at": "2026-10-28T09:00:00Z",
+    "updated_at": "2026-10-28T09:00:00Z"
+  },
+  {
+    "id": 19,
+    "owner_email": "user@example.com",
+    "title": "Черновик письма",
+    "content": "Кратко описать итоги встречи и согласованные сроки.",
+    "color": "pastel-1",
+    "external_url": null,
+    "created_at": "2026-10-27T09:00:00Z",
+    "updated_at": "2026-10-27T09:00:00Z"
+  },
+  {
+    "id": 20,
+    "owner_email": "user@example.com",
+    "title": "Поездка за город",
+    "content": "Проверить время отправления и заранее собрать рюкзак.",
+    "color": "pastel-2",
+    "external_url": null,
+    "created_at": "2026-10-26T09:00:00Z",
+    "updated_at": "2026-10-26T09:00:00Z"
+  },
+  {
+    "id": 21,
+    "owner_email": "user@example.com",
+    "title": "Разбор задач за месяц",
+    "content": "Отметить завершённое, перенести актуальное, закрыть устаревшее.",
+    "color": "pastel-3",
+    "external_url": null,
+    "created_at": "2026-10-25T09:00:00Z",
+    "updated_at": "2026-10-25T09:00:00Z"
+  },
+  {
+    "id": 22,
+    "owner_email": "user@example.com",
+    "title": "Идеи для обеда",
+    "content": "Тыквенный суп, салат с чечевицей и домашний хлеб.",
+    "color": "pastel-4",
+    "external_url": null,
+    "created_at": "2026-10-24T09:00:00Z",
+    "updated_at": "2026-10-24T09:00:00Z"
+  },
+  {
+    "id": 23,
+    "owner_email": "user@example.com",
+    "title": "Список книг на зиму",
+    "content": "Выбрать одну художественную книгу и одну по работе.",
+    "color": "pastel-5",
+    "external_url": null,
+    "created_at": "2026-10-23T09:00:00Z",
+    "updated_at": "2026-10-23T09:00:00Z"
+  },
+  {
+    "id": 24,
+    "owner_email": "user@example.com",
+    "title": "Подготовка к встрече",
+    "content": "Распечатать схемы и отправить участникам адрес.",
+    "color": "pastel-6",
+    "external_url": null,
+    "created_at": "2026-10-22T09:00:00Z",
+    "updated_at": "2026-10-22T09:00:00Z"
+  },
+  {
+    "id": 25,
+    "owner_email": "user@example.com",
+    "title": "Обновление оборудования",
+    "content": "Сверить остаток места на диске и проверить запасные кабели.",
+    "color": "pastel-7",
+    "external_url": null,
+    "created_at": "2026-10-21T09:00:00Z",
+    "updated_at": "2026-10-21T09:00:00Z"
+  },
+  {
+    "id": 26,
+    "owner_email": "user@example.com",
+    "title": "Заметки с экскурсии",
+    "content": "Сохранить названия двух залов, в которые хочется вернуться.",
+    "color": "pastel-8",
+    "external_url": null,
+    "created_at": "2026-10-20T09:00:00Z",
+    "updated_at": "2026-10-20T09:00:00Z"
+  },
+  {
+    "id": 27,
+    "owner_email": "user@example.com",
+    "title": "Вечер без экрана",
+    "content": "Отложить телефон после ужина и почитать полчаса.",
+    "color": "pastel-1",
+    "external_url": null,
+    "created_at": "2026-10-19T09:00:00Z",
+    "updated_at": "2026-10-19T09:00:00Z"
+  },
+  {
+    "id": 28,
+    "owner_email": "user@example.com",
+    "title": "Что пересмотреть в январе",
+    "content": "Просмотреть архив задач и удалить дубликаты.",
+    "color": "pastel-2",
+    "external_url": null,
+    "created_at": "2026-10-18T09:00:00Z",
+    "updated_at": "2026-10-18T09:00:00Z"
   }
 ]
