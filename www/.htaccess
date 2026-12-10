@@ -1,4 +1,7 @@
 RewriteEngine On
 
+RewriteBase /
+RewriteRule ^index\.php$ - [END]
 RewriteCond %{REQUEST_FILENAME} !-f
-RewriteRule ^ index.php [END]
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.php [END]

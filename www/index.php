@@ -20,7 +20,7 @@
     <div v-else-if="state.ready" class="app-shell">
       <header class="app-header" :class="{ 'app-header--welcome': !showNotes }">
         <a href="/" class="app-header__brand app-brand uk-flex uk-flex-middle" aria-label="Заметки, на главную" @click.prevent="goHome">
-          <img class="app-logo" src="/assets/favicon.svg" width="34" height="34" alt="">
+          <img class="app-logo" src="/assets/favicon.svg?v=<?= filemtime(__DIR__ . '/assets/favicon.svg') ?>" width="34" height="34" alt="">
           <span class="app-header__title">Заметки</span>
         </a>
 
