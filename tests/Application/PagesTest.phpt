@@ -10,6 +10,7 @@ withTestServer(static function (string $baseUrl): void {
     foreach (['/', '/notes/', '/notes/25'] as $path) {
         HttpAssert::fetch($baseUrl . $path)
             ->expectCode(200)
+            ->expectHeader('X-Powered-By', 'Nette Framework 3')
             ->expectBody(contains: 'id="app"')
             ->expectBody(contains: 'Войти в заметки');
     }
