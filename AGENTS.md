@@ -14,9 +14,9 @@
 - Пути файлов в AGENTS.md могут устаревать. Если заметишь расхождение указаных путей с реальными, предложи поправить AGENTS.md, чтобы он оставался актуальным (сам проверь, что действительно нужно поправить). Если текущая задача перемещает или переименовывает указанный файл, обнови его путь в AGENTS.md. Если обнаружил старое расхождение, сообщи о нём.
 - `www/index.php` — фронт-контроллер Nette.  Общий рамочный PHP-шаблон для макета страницы в `app/templates/@layout.phtml`, разметка Vue с разделителями `[[ ]]` — в `app/templates/Home.default.phtml`.
 - `www/assets/js/app.js` — состояние и поведение SPA-приложения 
-- `www/assets/js/format.js` — даты и утилиты поиска. `app/Note/NoteColor.php` — палитра для PHP и Vue.
-- `www/assets/js/notesApi.js` — клиент API и список заметок в памяти вкладки. Сервер читает демо-заметки из `app/Note/fixtures/notes.json`. `www/assets/data/users.json` используется для кнопок демо-входа.
-- Nette обслуживает страницы, вход по сессии и демо-API заметок через `app/Presenters/ApiNotesPresenter.php`. Контракт описан в `openapi.yaml`. Тесты находятся в `tests/`, запуск описан в README. `bin/init-db.php` создаёт `data/notes.sqlite` по схеме `bin/schema.sql` и проверяет базу при повторном запуске.
+- `www/assets/js/format.js` — форматирование дат и отрывков текста. `app/Note/NoteColor.php` — палитра для PHP и Vue.
+- `www/assets/js/notesApi.js` — клиент API. Сервер читает и сохраняет заметки в SQLite через `app/Note/NoteRepository.php`. `www/assets/data/users.json` используется для кнопок демо-входа.
+- Nette обслуживает страницы, вход по сессии и API заметок через `app/Presenters/ApiNotesPresenter.php`. Контракт описан в `openapi.yaml`. Тесты находятся в `tests/`, запуск описан в README. `bin/init-db.php` создаёт `data/notes.sqlite` по схеме `bin/schema.sql` и проверяет базу при повторном запуске.
 - В `.work_files/` хранятся рабочие заметки и черновики разарботчика, там есть два варианта ТЗ (`tz-claude.md`, `tz-gemini.md`) и черновики README. Если папка доступна, читай только разделы по задаче. Если планы расходятся с кодом или друг с другом и от выбора зависит изменение, спроси пользователя.
 
 ## Фронтенд

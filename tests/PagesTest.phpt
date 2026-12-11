@@ -10,8 +10,8 @@ require __DIR__ . '/bootstrap.php';
 
 withTestProject(static function (string $project): void {
     withTestServer($project, static function (string $baseUrl): void {
-        // Главная, список и адрес заметки открывают приложение с формой входа.
-        foreach (['/', '/notes/', '/notes/25'] as $path) {
+        // Все адреса SPA доступны при прямом переходе, в том числе без сессии.
+        foreach (['/', '/notes', '/notes/', '/notes/new', '/notes/25'] as $path) {
             HttpAssert::fetch($baseUrl . $path)
                 ->expectCode(200)
                 ->expectHeader('X-Powered-By', 'Nette Framework 3')
@@ -26,7 +26,7 @@ withTestProject(static function (string $project): void {
         }
 
         // Неизвестные адреса и неверные пути заметок открывают страницу ошибки 404.
-        foreach (['/unknown', '/notes/abc', '/notes/25/edit'] as $path) {
+        foreach (['/unknown', '/notes/0', '/notes/abc', '/notes/25/edit'] as $path) {
             HttpAssert::fetch($baseUrl . $path)
                 ->expectCode(404)
                 ->expectBody(contains: 'Страница не найдена')

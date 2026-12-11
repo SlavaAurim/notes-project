@@ -1,13 +1,12 @@
 openapi: 3.0.3
 info:
-  title: Демо-API заметок
-  version: 0.1.0
+  title: API личных заметок
+  version: 0.2.0
   description: |
-    API использует сессию Nette после входа через POST /login.
-    В демо читать, изменять и удалять исходные заметки может их владелец.
-    Команды изменения возвращают результат симуляции. Последующие GET читают исходные данные.
+    API для управления заметками пользователя. Для авторизации использует сессию Nette после входа через POST /login.
+    Заметки хранятся в SQLite и доступны только владельцу из текущей сессии.
     Ответы API передаются с заголовком Cache-Control со значением no-store.
-    Неизвестный адрес API возвращает JSON с кодом 404, неподдерживаемый метод — 405 с заголовком Allow.
+    Неизвестный адрес API возвращает JSON с кодом 404, неподдерживаемый метод — код 405 с заголовком Allow.
 security:
   - session: []
 paths:
@@ -15,8 +14,25 @@ paths:
     get:
       operationId: listNotes
       summary: Получить порцию заметок
-      description: Заметки упорядочены по updated_at и id по убыванию.
+      description: Поиск и сортировка применяются ко всем заметкам владельца до разбиения на порции. При равенстве значений для сортировки используется id в том же направлении.
       parameters:
+        - name: q
+          in: query
+          description: Поиск по строке с начала слова по полю заголовка или контента. Регистр не учитывается, «ё» и «е» равнозначны.
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [updated_at, title]
+            default: updated_at
+        - name: order
+          in: query
+          description: По умолчанию - desc для даты изменения, и asc - для заголовка заметки.
+          schema:
+            type: string
+            enum: [asc, desc]
         - name: limit
           in: query
           schema:
@@ -31,122 +47,76 @@ paths:
             minimum: 0
             default: 0
       responses:
-        '200':
+        "200":
           description: Порция списка и признаки подгрузки
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NotePage'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+                $ref: "#/components/schemas/NotePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
     post:
       operationId: createNote
-      summary: Имитировать создание заметки
-      description: Сервер назначает владельцем текущего пользователя. Временный ID присваивает SPA.
+      summary: Создать заметку текущего пользователя
       requestBody:
-        $ref: '#/components/requestBodies/NoteInput'
+        $ref: "#/components/requestBodies/NoteInput"
       responses:
-        '200':
-          description: Симуляция создания
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [simulated, note]
-                properties:
-                  simulated:
-                    $ref: '#/components/schemas/Simulated'
-                  note:
-                    $ref: '#/components/schemas/NewNote'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+        "201":
+          $ref: "#/components/responses/SavedNote"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /api/notes/{id}:
     parameters:
       - name: id
         in: path
         required: true
-        description: Положительный ID исходной заметки. Отрицательные ID принимаются для симуляции PUT и DELETE заметок, созданных во вкладке.
+        description: ID заметки в БД.
         schema:
           type: integer
           format: int64
-          not:
-            enum: [0]
+          minimum: 1
     get:
       operationId: getNote
-      summary: Получить исходную заметку
+      summary: Получить заметку
       responses:
-        '200':
+        "200":
           description: Заметка
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Note'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
+                $ref: "#/components/schemas/Note"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
     put:
       operationId: updateNote
-      summary: Имитировать изменение заметки
+      summary: Сохранить изменения заметки
       requestBody:
-        $ref: '#/components/requestBodies/NoteInput'
+        $ref: "#/components/requestBodies/NoteInput"
       responses:
-        '200':
-          description: Симуляция изменения
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [simulated, note]
-                properties:
-                  simulated:
-                    $ref: '#/components/schemas/Simulated'
-                  note:
-                    description: Для временного ID возвращаются только переданные поля и updated_at.
-                    allOf:
-                      - $ref: '#/components/schemas/NoteFields'
-                      - type: object
-                        required: [updated_at]
-                        properties:
-                          id:
-                            type: integer
-                          owner_email:
-                            type: string
-                            format: email
-                          created_at:
-                            type: string
-                            format: date-time
-                          updated_at:
-                            type: string
-                            format: date-time
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
+        "200":
+          $ref: "#/components/responses/SavedNote"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
     delete:
       operationId: deleteNote
-      summary: Имитировать удаление заметки
+      summary: Удалить заметку
       responses:
-        '200':
-          description: Симуляция удаления
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [simulated]
-                properties:
-                  simulated:
-                    $ref: '#/components/schemas/Simulated'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
+        "204":
+          description: Заметка удалена, тело ответа пустое.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
   securitySchemes:
     session:
@@ -159,26 +129,36 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/NoteFields'
+            $ref: "#/components/schemas/NoteFields"
   responses:
+    SavedNote:
+      description: Сохранённая заметка с постоянным ID и датами в UTC
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [note]
+            properties:
+              note:
+                $ref: "#/components/schemas/Note"
     BadRequest:
       description: Некорректные параметры либо формат тела запроса
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: "#/components/schemas/Error"
     Unauthorized:
       description: Требуется действующая сессия
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: "#/components/schemas/Error"
     NotFound:
       description: Заметка отсутствует или недоступна для этой операции
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: "#/components/schemas/Error"
   schemas:
     NoteFields:
       type: object
@@ -186,21 +166,40 @@ components:
       properties:
         title:
           type: string
+          minLength: 1
+          maxLength: 200
         content:
           type: string
+          maxLength: 20000
         color:
           type: string
+          enum:
+            [
+              default,
+              pastel-1,
+              pastel-2,
+              pastel-3,
+              pastel-4,
+              pastel-5,
+              pastel-6,
+              pastel-7,
+              pastel-8,
+            ]
         external_url:
           type: string
           format: uri
+          maxLength: 2048
           nullable: true
           description: HTTP/HTTPS-ссылка или null
-    NewNote:
+    Note:
       allOf:
-        - $ref: '#/components/schemas/NoteFields'
+        - $ref: "#/components/schemas/NoteFields"
         - type: object
-          required: [owner_email, created_at, updated_at]
+          required: [id, owner_email, created_at, updated_at]
           properties:
+            id:
+              type: integer
+              minimum: 1
             owner_email:
               type: string
               format: email
@@ -210,15 +209,6 @@ components:
             updated_at:
               type: string
               format: date-time
-    Note:
-      allOf:
-        - $ref: '#/components/schemas/NewNote'
-        - type: object
-          required: [id]
-          properties:
-            id:
-              type: integer
-              minimum: 1
     NotePage:
       type: object
       required: [items, total, has_more]
@@ -226,7 +216,7 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/Note'
+            $ref: "#/components/schemas/Note"
         total:
           type: integer
           minimum: 0
@@ -238,6 +228,8 @@ components:
       properties:
         error:
           type: string
-    Simulated:
-      type: boolean
-      enum: [true]
+        fields:
+          type: object
+          description: Сообщения об ошибках по именам полей заметки.
+          additionalProperties:
+            type: string

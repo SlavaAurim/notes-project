@@ -11,6 +11,11 @@ const { createApp, reactive, computed, watch, onMounted, onBeforeUnmount, nextTi
 const palette = JSON.parse(document.getElementById('note-colors').textContent);
 const colorsByKey = new Map(palette.map(({ key, hex }) => [key, hex]));
 const service = new NotesApi(colorsByKey);
+const notesPath = '/notes';
+
+function notePath(id) {
+  return `${notesPath}/${id}`;
+}
 
 function emptyDraft() {
   return {
@@ -69,7 +74,8 @@ const app = createApp({
       searchQuery: '',
       sort: 'updated_at',
       order: 'desc',
-      pageLimit: 20,
+      listError: '',
+      nextOffset: 0,
       notes: [],
       total: 0,
       hasMore: false,
@@ -100,32 +106,12 @@ const app = createApp({
     });
 
     let searchTimer = null;
-    let observer = null;
+    let listVersion = 0;
+    let routeVersion = 0;
     let pendingConfirm = null;
     let authTrigger = null;
-    let activeHash = window.location.hash;
+    let activePath = window.location.pathname;
     const showNotes = computed(() => Boolean(state.currentUser) && !state.showWelcome);
-
-    function attachListObserver() {
-      if (observer) {
-        observer.disconnect();
-        observer = null;
-      }
-      nextTick(() => {
-        const sentinelEl = document.getElementById('note-list-sentinel');
-        if (sentinelEl && 'IntersectionObserver' in window) {
-          observer = new IntersectionObserver(
-            (entries) => {
-              if (entries.some((entry) => entry.isIntersecting)) {
-                loadMoreNotes();
-              }
-            },
-            { rootMargin: '250px' }
-          );
-          observer.observe(sentinelEl);
-        }
-      });
-    }
 
     const isDirty = computed(() => {
       if (!state.selectedId && !state.isCreating) return false;
@@ -218,7 +204,7 @@ const app = createApp({
     }
 
     async function guardUnsaved(saveLabel, confirmLabel = 'Без сохранения') {
-      if (state.noteRequestPending || state.notesLoading) return false;
+      if (state.noteRequestPending) return false;
       if (!isDirty.value) return true;
       const choice = await confirmModal('Сохранить изменения перед тем, как продолжить?', {
         title: 'Несохранённые изменения',
@@ -226,7 +212,7 @@ const app = createApp({
         saveLabel
       });
       if (choice === 'save') {
-        const saved = await saveNote({ updateHash: false });
+        const saved = await saveNote({ updatePath: false });
         if (!saved) {
           await nextTick();
           document.querySelector('.note-editor [aria-invalid="true"]')?.focus();
@@ -242,34 +228,66 @@ const app = createApp({
       return colorsByKey.get(key) ?? colorsByKey.get('default');
     }
 
-    function refreshList(resetLimit = false) {
-      if (resetLimit) state.pageLimit = 20;
-      const res = service.listNotes({
-        q: state.searchQuery,
-        sort: state.sort,
-        order: state.order,
-        limit: state.pageLimit
-      });
-      state.notes = res.items;
-      state.total = res.total;
-      state.hasMore = res.has_more;
+    async function fetchPage(offset, version) {
+      state.notesLoading = true;
+      state.listError = '';
+      try {
+        const page = await service.listNotes({
+          q: state.searchQuery, sort: state.sort, order: state.order, offset
+        });
+        if (version !== listVersion) return;
+        if (offset === 0) {
+          state.notes = page.items;
+        } else {
+          const loaded = new Set(state.notes.map(note => note.id));
+          state.notes.push(...page.items.filter(note => !loaded.has(note.id)));
+        }
+        state.nextOffset = offset + page.items.length;
+        state.hasMore = page.has_more;
+        state.total = page.total;
+      } catch (err) {
+        if (version !== listVersion) return;
+        state.listError = err instanceof TypeError ? 'Не удалось загрузить список заметок.' : err.message;
+      } finally {
+        if (version === listVersion) state.notesLoading = false;
+      }
+    }
+
+    function refreshList(clear = true) {
+      state.hasMore = false;
+      state.nextOffset = 0;
+      if (clear) {
+        state.notes = [];
+        state.total = 0;
+      }
+      return fetchPage(0, ++listVersion);
     }
 
     function loadMoreNotes() {
-      if (!state.hasMore) return;
-      state.pageLimit += 20;
-      refreshList(false);
+      if (showNotes.value && !state.notesLoading && (state.hasMore || state.listError)) {
+        return fetchPage(state.nextOffset, listVersion);
+      }
     }
 
-    function setHash(hash, { replace = false } = {}) {
-      activeHash = hash;
-      if (window.location.hash === hash) return;
-      const url = window.location.pathname + window.location.search + hash;
+    function setPath(path, { replace = false } = {}) {
+      ++routeVersion;
+      activePath = path;
+      if (window.location.pathname === path && !window.location.hash) return;
+      const url = path + window.location.search;
       if (replace) window.history.replaceState(null, '', url);
       else window.history.pushState(null, '', url);
     }
 
-    function openNoteIntoDraft(note, { updateHash = true } = {}) {
+    function migrateLegacyLink() {
+      const { pathname, hash } = window.location;
+      if (pathname !== '/' && !/^\/notes\/?$/.test(pathname)) return;
+      const note = hash.match(/^#\/n\/([1-9]\d*)$/);
+      if (note) setPath(notePath(note[1]), { replace: true });
+      else if (hash === '#/new') setPath(`${notesPath}/new`, { replace: true });
+      else if (hash === '#/') setPath(notesPath, { replace: true });
+    }
+
+    function openNoteIntoDraft(note, { updatePath = true } = {}) {
       state.isCreating = false;
       state.selectedId = note.id;
       const d = noteToDraft(note);
@@ -277,20 +295,16 @@ const app = createApp({
       state.savedSnapshot = JSON.stringify(d);
       state.fieldErrors = {};
       state.mobileView = 'editor';
-      if (updateHash) {
-        setHash(`#/n/${note.id}`);
-      }
+      if (updatePath) setPath(notePath(note.id));
     }
 
     async function selectNote(note) {
       if (!state.isCreating && state.selectedId === note.id && state.mobileView === 'editor') {
+        if (activePath !== notePath(note.id)) setPath(notePath(note.id));
         return;
       }
       if (!(await guardUnsaved('Сохранить и открыть'))) return;
-      const fresh = service.getNoteById(note.id);
-      if (fresh) {
-        openNoteIntoDraft(fresh);
-      }
+      openNoteIntoDraft(note);
     }
 
     async function startNewNote() {
@@ -298,7 +312,7 @@ const app = createApp({
       openNewDraft();
     }
 
-    function openNewDraft({ updateHash = true } = {}) {
+    function openNewDraft({ updatePath = true } = {}) {
       state.isCreating = true;
       state.selectedId = null;
       const d = emptyDraft();
@@ -307,7 +321,7 @@ const app = createApp({
       state.savedSnapshot = JSON.stringify(d);
       state.fieldErrors = {};
       state.mobileView = 'editor';
-      if (updateHash) setHash('#/new');
+      if (updatePath) setPath(`${notesPath}/new`);
       nextTick(() => {
         const el = document.getElementById('note-title-input');
         if (el) el.focus();
@@ -316,7 +330,7 @@ const app = createApp({
 
     async function backToListMobile() {
       if (!(await guardUnsaved('Сохранить и вернуться'))) return;
-      setHash('#/');
+      setPath(notesPath);
       openNotesList();
     }
 
@@ -332,11 +346,11 @@ const app = createApp({
     function openNotesList() {
       clearEditor();
       if (window.innerWidth >= 960 && state.notes.length > 0) {
-        openNoteIntoDraft(state.notes[0], { updateHash: false });
+        openNoteIntoDraft(state.notes[0], { updatePath: false });
       }
     }
 
-    async function saveNote({ updateHash = true } = {}) {
+    async function saveNote({ updatePath = true } = {}) {
       if (!showNotes.value || state.noteRequestPending) return false;
       state.fieldErrors = {};
 
@@ -353,11 +367,13 @@ const app = createApp({
         const note = creating
           ? await service.createNote(validation.normalized)
           : await service.updateNote(state.selectedId, validation.normalized);
-        openNoteIntoDraft(note, { updateHash: creating && updateHash });
+        if (creating && updatePath) setPath(notePath(note.id), { replace: true });
+        openNoteIntoDraft(note, { updatePath: false });
         refreshList(false);
         notify(creating ? 'Заметка создана' : 'Заметка сохранена', 'success');
         return true;
       } catch (err) {
+        state.fieldErrors = err.fields || {};
         notify(err instanceof TypeError ? 'Не удалось сохранить заметку.' : err.message, 'danger');
         return false;
       } finally {
@@ -371,7 +387,7 @@ const app = createApp({
       const title = targetNote ? targetNote.title : state.draft.title;
       if (!id && state.isCreating) {
         if (!(await guardUnsaved('Сохранить и закрыть'))) return;
-        setHash('#/');
+        setPath(notesPath);
         openNotesList();
         return;
       }
@@ -394,11 +410,12 @@ const app = createApp({
         state.noteRequestPending = false;
       }
 
+      state.notes = state.notes.filter(note => note.id !== id);
       notify('Заметка удалена', 'primary');
       refreshList(false);
 
       if (state.selectedId === id) {
-        setHash('#/');
+        setPath(notesPath, { replace: true });
         openNotesList();
       }
     }
@@ -413,29 +430,27 @@ const app = createApp({
       refreshList(true);
     }
 
-    async function showNotesView() {
-      if (!state.currentUser || state.notesLoading || state.noteRequestPending) return;
-      state.notesLoading = true;
-      try {
-        await service.load();
-        state.showWelcome = false;
-        refreshList(true);
-        applyNotesRoute(window.location.hash);
-      } catch (err) {
-        if (err.status === 401) {
-          state.currentUser = null;
-          showWelcomeView();
-        }
-        notify(err instanceof TypeError ? 'Не удалось загрузить заметки.' : err.message, 'danger');
-      } finally {
-        state.notesLoading = false;
+    function showNotesView() {
+      if (!state.currentUser || showNotes.value) return;
+      state.showWelcome = false;
+      if (window.location.pathname === '/') setPath(notesPath, { replace: true });
+      const path = window.location.pathname;
+      const version = routeVersion;
+      const loadingList = refreshList();
+      if (/^\/notes\/?$/.test(path)) {
+        // При входе в список десктопный редактор может сразу показать первую карточку.
+        loadingList.then(() => {
+          if (version === routeVersion && showNotes.value) applyNotesRoute(path);
+        });
+      } else {
+        applyNotesRoute(path);
       }
     }
 
     function openAuthModal(event) {
       state.authError = '';
       state.authErrorField = '';
-      state.authEmail = state.demoMode ? 'user@example.com' : '';
+      state.authEmail = '';
       state.authPassword = '';
       if (window.UIkit && window.UIkit.modal) {
         authTrigger = event.currentTarget;
@@ -452,15 +467,17 @@ const app = createApp({
     }
 
     function showWelcomeView() {
+      ++listVersion;
+      state.notesLoading = false;
       state.showWelcome = true;
       clearEditor();
-      setHash('', { replace: true });
       nextTick(() => document.getElementById('welcome-title')?.focus());
     }
 
     async function goHome() {
       if (!(await guardUnsaved('Сохранить и перейти на главную'))) return;
       state.signedOut = false;
+      setPath('/');
       showWelcomeView();
     }
 
@@ -484,7 +501,6 @@ const app = createApp({
         state.noteRequestPending = false;
       }
       clearTimeout(searchTimer);
-      service.reset();
       state.currentUser = null;
       state.searchInput = '';
       state.searchQuery = '';
@@ -492,6 +508,7 @@ const app = createApp({
       state.total = 0;
       state.hasMore = false;
       state.signedOut = true;
+      setPath('/', { replace: true });
       showWelcomeView();
     }
 
@@ -545,7 +562,7 @@ const app = createApp({
         if (!user) throw new Error('Сервер не подтвердил вход');
         state.currentUser = user;
         state.signedOut = false;
-        await showNotesView();
+        showNotesView();
         if (window.UIkit && window.UIkit.modal) {
           window.UIkit.modal('#auth-modal').hide();
         }
@@ -560,39 +577,60 @@ const app = createApp({
 
     function fillDemoUser(user) {
       state.authEmail = user.email;
-      state.authPassword = user.password_hint || 'demo123';
+      state.authPassword = 'demo5555555';
       state.authError = '';
       state.authErrorField = '';
     }
 
-    function applyNotesRoute(hash) {
-      activeHash = hash;
-      if (hash === '#/new') {
-        openNewDraft({ updateHash: false });
+    async function applyNotesRoute(path) {
+      const version = ++routeVersion;
+      activePath = path;
+      if (path === `${notesPath}/new` || path === `${notesPath}/new/`) {
+        openNewDraft({ updatePath: false });
         return;
       }
 
-      const match = hash.match(/^#\/n\/(-?\d+)$/);
+      const match = path.match(/^\/notes\/([1-9]\d*)\/?$/);
       if (match) {
         const id = Number(match[1]);
-        const note = service.getNoteById(id);
-        if (note) {
-          openNoteIntoDraft(note, { updateHash: false });
+        try {
+          if (!Number.isSafeInteger(id)) {
+            const error = new Error('Заметка не найдена.');
+            error.status = 404;
+            throw error;
+          }
+          let note = state.notes.find(item => item.id === id);
+          if (!note) {
+            clearEditor();
+            note = await service.getNoteById(id);
+          }
+          if (version === routeVersion) openNoteIntoDraft(note, { updatePath: false });
           return;
+        } catch (err) {
+          if (version !== routeVersion) return;
+          notify(err instanceof TypeError ? 'Не удалось открыть заметку.' : err.message, 'danger');
+          if (err.status !== 404) return;
+          setPath(notesPath, { replace: true });
         }
       }
 
       openNotesList();
     }
 
-    async function applyHashRoute() {
-      if (!showNotes.value || pendingConfirm) return;
-      const hash = window.location.hash;
-      if (hash === activeHash) return;
-      if (await guardUnsaved('Сохранить и перейти')) {
-        applyNotesRoute(window.location.hash);
+    async function onHistoryNavigation() {
+      if (!state.currentUser || pendingConfirm || window.location.pathname === activePath) return;
+      if (!(await guardUnsaved('Сохранить и перейти'))) {
+        setPath(activePath, { replace: true });
+        return;
+      }
+      const path = window.location.pathname;
+      if (path === '/') {
+        setPath('/');
+        showWelcomeView();
+      } else if (showNotes.value) {
+        applyNotesRoute(path);
       } else {
-        setHash(activeHash, { replace: true });
+        showNotesView();
       }
     }
 
@@ -600,7 +638,7 @@ const app = createApp({
       () => state.searchInput,
       (val) => {
         clearTimeout(searchTimer);
-        if (!state.currentUser) return;
+        if (!showNotes.value || val === state.searchQuery) return;
         searchTimer = setTimeout(() => {
           state.searchQuery = val;
           refreshList(true);
@@ -627,7 +665,8 @@ const app = createApp({
     onMounted(async () => {
       window.addEventListener('keydown', handleKeydown);
       window.addEventListener('beforeunload', handleBeforeUnload);
-      window.addEventListener('hashchange', applyHashRoute);
+      window.addEventListener('popstate', onHistoryNavigation);
+      migrateLegacyLink();
       if (window.UIkit && window.UIkit.util) {
         window.UIkit.util.on('#confirm-modal', 'hidden', onConfirmModalHidden);
         window.UIkit.util.on('#auth-modal', 'hidden', onAuthModalHidden);
@@ -641,6 +680,9 @@ const app = createApp({
             if (typeof initial.demoMode === 'boolean') {
               state.demoMode = initial.demoMode;
             }
+            if (state.demoMode && Array.isArray(initial.demoUsers)) {
+              state.users = initial.demoUsers;
+            }
             if (initial.user && typeof initial.user === 'object') {
               state.currentUser = initial.user;
             }
@@ -649,30 +691,33 @@ const app = createApp({
           }
         }
 
-        if (state.demoMode) {
-          const response = await fetch('/assets/data/users.json', { cache: 'no-store' });
-          if (!response.ok) throw new Error('Не удалось загрузить список демо-пользователей.');
-          state.users = await response.json();
-        }
-
         state.ready = true;
-        if (state.currentUser) await showNotesView();
+        if (state.currentUser) showNotesView();
       } catch (err) {
         state.loadError = err.message || 'Ошибка загрузки';
       }
     });
 
     watch(
-      showNotes,
-      attachListObserver
+      () => showNotes.value && state.hasMore && !state.notesLoading && !state.listError,
+      (ready, _, onCleanup) => {
+        if (!ready || !('IntersectionObserver' in window)) return;
+        const observer = new IntersectionObserver(entries => {
+          if (entries.some(entry => entry.isIntersecting)) loadMoreNotes();
+        }, { rootMargin: '250px' });
+        observer.observe(document.getElementById('note-list-sentinel'));
+        onCleanup(() => observer.disconnect());
+      },
+      { flush: 'post' }
     );
 
     onBeforeUnmount(() => {
       clearTimeout(searchTimer);
       window.removeEventListener('keydown', handleKeydown);
       window.removeEventListener('beforeunload', handleBeforeUnload);
-      window.removeEventListener('hashchange', applyHashRoute);
-      if (observer) observer.disconnect();
+      window.removeEventListener('popstate', onHistoryNavigation);
+      ++routeVersion;
+      ++listVersion;
     });
 
     return {
@@ -689,12 +734,14 @@ const app = createApp({
       formatFullDate,
       makeExcerpt,
       getCardColor,
+      notePath,
       selectNote,
       startNewNote,
       backToListMobile,
       saveNote,
       deleteActiveNote,
       setSort,
+      loadMoreNotes,
       resolveConfirm,
       openAuthModal,
       goHome,
@@ -704,8 +751,6 @@ const app = createApp({
       fillDemoUser,
       clearSearch: () => {
         state.searchInput = '';
-        state.searchQuery = '';
-        refreshList(true);
       }
     };
   }

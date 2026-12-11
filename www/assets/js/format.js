@@ -1,4 +1,4 @@
-// Утилиты форматирования и поиска
+// Утилиты форматирования
 
 const timeFmt = new Intl.DateTimeFormat('ru-RU', {
   hour: '2-digit',
@@ -87,10 +87,4 @@ export function makeExcerpt(content, maxLen = 140) {
   if (!flat) return 'Нет текста';
   if (flat.length <= maxLen) return flat;
   return flat.slice(0, maxLen).trimEnd() + '…';
-}
-
-export function normalizeSearch(text) {
-  return String(text || '')
-    .toLowerCase()
-    .replace(/ё/g, 'е');
 }

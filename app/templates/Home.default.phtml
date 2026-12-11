@@ -6,10 +6,11 @@ use App\Note\NoteColor;
  * @var Nette\Assets\Registry $assets
  * @var array{email: string, name: string, role: string}|null $currentUser
  * @var bool $demoMode
+ * @var list<array{email: string, name: string}> $demoUsers
  */
 ?>
 
-<script id="initial-session" type="application/json"><?= json_encode(['user' => $currentUser ?? null, 'demoMode' => $demoMode ?? false], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
+<script id="initial-session" type="application/json"><?= json_encode(['user' => $currentUser ?? null, 'demoMode' => $demoMode ?? false, 'demoUsers' => $demoUsers ?? []], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
 <script id="note-colors" type="application/json"><?= json_encode(NoteColor::options(), JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) ?></script>
 
 <div id="app" v-cloak>
@@ -68,7 +69,7 @@ use App\Note\NoteColor;
               class="btn-icon user-chip__logout"
               title="Выйти из аккаунта"
               aria-label="Выйти из аккаунта"
-              :disabled="state.notesLoading || state.noteRequestPending"
+              :disabled="state.noteRequestPending"
               @click="logout">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -174,7 +175,7 @@ use App\Note\NoteColor;
 
         <!-- Список карточек -->
         <div class="note-list-scroll">
-          <div v-if="state.notes.length === 0" class="empty-state" style="padding: 32px 12px;">
+          <div v-if="!state.notesLoading && !state.listError && state.notes.length === 0" class="empty-state" style="padding: 32px 12px;">
             <h3 class="empty-state__title">
               [[ state.searchQuery ? 'Ничего не найдено' : 'Пока нет заметок' ]]
             </h3>
@@ -192,7 +193,8 @@ use App\Note\NoteColor;
             @click="selectNote(note)">
             <div class="note-card__header">
               <h2 class="note-card__title">
-                <button type="button" class="note-card__open" @click.stop="selectNote(note)">[[ note.title ]]</button>
+                <a :href="notePath(note.id)" class="note-card__open uk-link-reset uk-display-inline-block"
+                  @click.stop.exact.prevent="selectNote(note)">[[ note.title ]]</a>
               </h2>
               <div v-if="getSafeExternalUrl(note.external_url)" class="note-card__quick-actions" @click.stop>
                 <a
@@ -218,7 +220,13 @@ use App\Note\NoteColor;
             </div>
           </article>
 
-          <div id="note-list-sentinel" style="height: 1px;"></div>
+          <p v-if="state.notesLoading" role="status">Загружаем заметки…</p>
+          <div v-else-if="state.listError" role="alert">
+            <p>[[ state.listError ]]</p>
+            <button type="button" class="uk-button uk-button-default app-button" @click="loadMoreNotes">Повторить загрузку</button>
+          </div>
+          <button v-else-if="state.hasMore" id="note-list-sentinel" type="button"
+            class="uk-button uk-button-default app-button" @click="loadMoreNotes">Загрузить ещё</button>
         </div>
 
         <!-- Круглая кнопка «+» на смартфоне -->
@@ -329,7 +337,8 @@ use App\Note\NoteColor;
           <div class="app-card note-toolbar">
             <div class="note-toolbar__group">
               <span class="note-toolbar__label">Цвет</span>
-              <div class="color-palette" role="radiogroup" aria-label="Цвет заметки">
+              <div class="color-palette" role="radiogroup" aria-label="Цвет заметки"
+                :aria-describedby="state.fieldErrors.color ? 'note-color-error' : null">
                 <button
                   v-for="item in palette"
                   :key="item.key"
@@ -344,6 +353,7 @@ use App\Note\NoteColor;
                   role="radio"
                   @click="state.draft.color = item.key"></button>
               </div>
+              <div v-if="state.fieldErrors.color" id="note-color-error" class="field-error">[[ state.fieldErrors.color ]]</div>
             </div>
 
             <div class="note-toolbar__divider" aria-hidden="true"></div>

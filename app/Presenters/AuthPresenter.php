@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presenters;
 
+use App\DemoUsers;
 use Nette\Application\Responses\JsonResponse;
 use Nette\Application\UI\Presenter;
 use Nette\Security\AuthenticationException;
@@ -11,6 +12,12 @@ use Nette\Security\Authenticator;
 
 final class AuthPresenter extends Presenter
 {
+    public function __construct(
+        private readonly bool $demoMode,
+        private readonly DemoUsers $demoUsers,
+    ) {
+    }
+
     public function actionLogin(): void
     {
         $httpRequest = $this->getHttpRequest();
@@ -52,7 +59,15 @@ final class AuthPresenter extends Presenter
         }
 
         try {
-            $user->login($email, $password);
+            if ($this->demoMode) {
+                $identity = $this->demoUsers->identity($email);
+                if ($identity === null) {
+                    throw new AuthenticationException('User not found.', Authenticator::IdentityNotFound);
+                }
+                $user->login($identity);
+            } else {
+                $user->login($email, $password);
+            }
         } catch (AuthenticationException $e) {
             $code = $e->getCode();
             $field = match ($code) {

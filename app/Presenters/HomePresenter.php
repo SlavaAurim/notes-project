@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Presenters;
 
 use App\PageResponse;
+use App\DemoUsers;
 use Nette\Application\UI\Presenter;
 use Nette\Assets\Registry;
 
@@ -13,8 +14,8 @@ final class HomePresenter extends Presenter
     public function __construct(
         private readonly bool $demoMode,
         private readonly Registry $assets,
-    ) {
-    }
+        private readonly DemoUsers $demoUsers,
+    ) {}
 
     public function actionDefault(): void
     {
@@ -37,6 +38,7 @@ final class HomePresenter extends Presenter
             [
                 'currentUser' => $currentUser,
                 'demoMode' => $this->demoMode,
+                'demoUsers' => $this->demoMode ? $this->demoUsers->options() : [],
             ],
         ));
     }

@@ -484,13 +484,6 @@ body {
 }
 
 .note-card__open {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;

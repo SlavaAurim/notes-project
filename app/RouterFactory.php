@@ -18,7 +18,8 @@ final class RouterFactory
         $router->addRoute('api/notes/<id -?[1-9]\d*>', 'ApiNotes:item');
         $router->addRoute('', 'Home:default');
         $router->addRoute('notes', 'Home:default');
-        $router->addRoute('notes/<id \d+>', 'Home:default');
+        $router->addRoute('notes/new', 'Home:default');
+        $router->addRoute('notes/<id [1-9]\d*>', 'Home:default');
 
         return $router;
     }

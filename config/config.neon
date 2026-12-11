@@ -5,7 +5,7 @@ application:
     mapping: App\Presenters\*Presenter
     scanDirs: false
     scanComposer: false
-    catchExceptions: true
+    catchExceptions: %debugMode%
     errorPresenter:
         4xx: Error
 
@@ -29,9 +29,9 @@ database:
 
 services:
     - App\RouterFactory::createRouter
-    - App\Note\DemoNoteRepository(%appDir%/Note/fixtures/notes.json)
     - App\Note\NoteRepository
+    - App\DemoUsers('%appDir%/../config/users.neon')
     - App\Presenters\ApiNotesPresenter
     - App\Presenters\HomePresenter(%demoMode%)
-    - App\Presenters\AuthPresenter
+    - App\Presenters\AuthPresenter(%demoMode%)
     - App\Presenters\ErrorPresenter
