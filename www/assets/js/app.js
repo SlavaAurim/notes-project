@@ -5,11 +5,11 @@ import {
   formatFullDate,
   makeExcerpt
 } from './format.js';
-import { MockNotesService } from './mockService.js';
+import { NotesApi } from './notesApi.js';
 
 const { createApp, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } = window.Vue;
 
-const service = new MockNotesService();
+const service = new NotesApi();
 
 function emptyDraft() {
   return {
@@ -60,6 +60,8 @@ const app = createApp({
       currentUser: null,
       showWelcome: true,
       signedOut: false,
+      notesLoading: false,
+      noteRequestPending: false,
 
       // Поиск, сортировка и список
       searchInput: '',
@@ -84,6 +86,7 @@ const app = createApp({
       authPassword: '',
       authError: '',
       authErrorField: '',
+      authPending: false,
 
       // Модалка подтверждения
       confirm: {
@@ -214,6 +217,7 @@ const app = createApp({
     }
 
     async function guardUnsaved(saveLabel, confirmLabel = 'Без сохранения') {
+      if (state.noteRequestPending || state.notesLoading) return false;
       if (!isDirty.value) return true;
       const choice = await confirmModal('Сохранить изменения перед тем, как продолжить?', {
         title: 'Несохранённые изменения',
@@ -221,7 +225,7 @@ const app = createApp({
         saveLabel
       });
       if (choice === 'save') {
-        const saved = saveNote({ updateHash: false });
+        const saved = await saveNote({ updateHash: false });
         if (!saved) {
           await nextTick();
           document.querySelector('.note-editor [aria-invalid="true"]')?.focus();
@@ -242,12 +246,10 @@ const app = createApp({
     function refreshList(resetLimit = false) {
       if (resetLimit) state.pageLimit = 20;
       const res = service.listNotes({
-        currentUser: state.currentUser,
         q: state.searchQuery,
         sort: state.sort,
         order: state.order,
-        limit: state.pageLimit,
-        offset: 0
+        limit: state.pageLimit
       });
       state.notes = res.items;
       state.total = res.total;
@@ -286,7 +288,7 @@ const app = createApp({
         return;
       }
       if (!(await guardUnsaved('Сохранить и открыть'))) return;
-      const fresh = service.getNoteById(note.id, state.currentUser);
+      const fresh = service.getNoteById(note.id);
       if (fresh) {
         openNoteIntoDraft(fresh);
       }
@@ -335,43 +337,37 @@ const app = createApp({
       }
     }
 
-    function saveNote({ updateHash = true } = {}) {
-      if (!showNotes.value) return false;
+    async function saveNote({ updateHash = true } = {}) {
+      if (!showNotes.value || state.noteRequestPending) return false;
       state.fieldErrors = {};
 
-      if (state.isCreating) {
-        const res = service.createNote(state.draft, state.currentUser);
-        if (!res.ok) {
-          state.fieldErrors = res.fields || {};
-          notify('Проверьте заполнение полей', 'warning');
-          return false;
-        }
-        refreshList(false);
-        openNoteIntoDraft(res.note, { updateHash });
-        notify('Заметка создана', 'success');
-        return true;
-      }
-
-      const res = service.updateNote(state.selectedId, state.draft, state.currentUser);
-      if (!res.ok) {
-        if (res.fields) {
-          state.fieldErrors = res.fields;
-          notify('Проверьте заполнение полей', 'warning');
-        } else {
-          notify(res.error || 'Ошибка сохранения', 'danger');
-        }
+      const validation = service.validateInput(state.draft);
+      if (!validation.valid) {
+        state.fieldErrors = validation.fields;
+        notify('Проверьте заполнение полей', 'warning');
         return false;
       }
 
-      const d = noteToDraft(res.note);
-      state.draft = d;
-      state.savedSnapshot = JSON.stringify(d);
-      refreshList(false);
-      notify('Заметка сохранена', 'success');
-      return true;
+      const creating = state.isCreating;
+      state.noteRequestPending = true;
+      try {
+        const note = creating
+          ? await service.createNote(validation.normalized)
+          : await service.updateNote(state.selectedId, validation.normalized);
+        openNoteIntoDraft(note, { updateHash: creating && updateHash });
+        refreshList(false);
+        notify(creating ? 'Заметка создана' : 'Заметка сохранена', 'success');
+        return true;
+      } catch (err) {
+        notify(err instanceof TypeError ? 'Не удалось сохранить заметку.' : err.message, 'danger');
+        return false;
+      } finally {
+        state.noteRequestPending = false;
+      }
     }
 
     async function deleteActiveNote(targetNote = null) {
+      if (state.noteRequestPending) return;
       const id = targetNote ? targetNote.id : state.selectedId;
       const title = targetNote ? targetNote.title : state.draft.title;
       if (!id && state.isCreating) {
@@ -387,12 +383,16 @@ const app = createApp({
         confirmLabel: 'Удалить',
         danger: true
       });
-      if (confirmed !== 'confirm') return;
+      if (confirmed !== 'confirm' || state.noteRequestPending) return;
 
-      const res = service.deleteNote(id, state.currentUser);
-      if (!res.ok) {
-        notify(res.error || 'Не удалось удалить заметку', 'danger');
+      state.noteRequestPending = true;
+      try {
+        await service.deleteNote(id);
+      } catch (err) {
+        notify(err instanceof TypeError ? 'Не удалось удалить заметку.' : err.message, 'danger');
         return;
+      } finally {
+        state.noteRequestPending = false;
       }
 
       notify('Заметка удалена', 'primary');
@@ -414,10 +414,23 @@ const app = createApp({
       refreshList(true);
     }
 
-    function showNotesView() {
-      state.showWelcome = false;
-      refreshList(true);
-      applyNotesRoute(window.location.hash);
+    async function showNotesView() {
+      if (!state.currentUser || state.notesLoading || state.noteRequestPending) return;
+      state.notesLoading = true;
+      try {
+        await service.load();
+        state.showWelcome = false;
+        refreshList(true);
+        applyNotesRoute(window.location.hash);
+      } catch (err) {
+        if (err.status === 401) {
+          state.currentUser = null;
+          showWelcomeView();
+        }
+        notify(err instanceof TypeError ? 'Не удалось загрузить заметки.' : err.message, 'danger');
+      } finally {
+        state.notesLoading = false;
+      }
     }
 
     function openAuthModal(event) {
@@ -454,6 +467,8 @@ const app = createApp({
 
     async function logout() {
       if (!(await guardUnsaved('Сохранить и выйти', 'Выйти без сохранения'))) return;
+      if (state.noteRequestPending) return;
+      state.noteRequestPending = true;
       try {
         const response = await fetch('/logout', {
           method: 'POST',
@@ -466,8 +481,11 @@ const app = createApp({
         console.error('Ошибка выхода:', err);
         notify('Не удалось выйти. Попробуйте ещё раз.', 'danger');
         return;
+      } finally {
+        state.noteRequestPending = false;
       }
       clearTimeout(searchTimer);
+      service.reset();
       state.currentUser = null;
       state.searchInput = '';
       state.searchQuery = '';
@@ -479,6 +497,7 @@ const app = createApp({
     }
 
     async function submitAuthForm() {
+      if (state.authPending) return;
       state.authError = '';
       state.authErrorField = '';
 
@@ -499,6 +518,7 @@ const app = createApp({
         return;
       }
 
+      state.authPending = true;
       try {
         const response = await fetch('/login', {
           method: 'POST',
@@ -523,17 +543,19 @@ const app = createApp({
         }
 
         const user = data?.user;
+        if (!user) throw new Error('Сервер не подтвердил вход');
         state.currentUser = user;
         state.signedOut = false;
-        showNotesView();
-
+        await showNotesView();
         if (window.UIkit && window.UIkit.modal) {
           window.UIkit.modal('#auth-modal').hide();
         }
-        notify(`Добро пожаловать, ${user.name}`, 'success');
+        if (state.currentUser) notify(`Добро пожаловать, ${user.name}`, 'success');
       } catch (err) {
         state.authError = 'Не удалось связаться с сервером. Попробуйте позже.';
         state.authErrorField = 'email';
+      } finally {
+        state.authPending = false;
       }
     }
 
@@ -551,10 +573,10 @@ const app = createApp({
         return;
       }
 
-      const match = hash.match(/^#\/n\/(\d+)$/);
+      const match = hash.match(/^#\/n\/(-?\d+)$/);
       if (match) {
         const id = Number(match[1]);
-        const note = service.getNoteById(id, state.currentUser);
+        const note = service.getNoteById(id);
         if (note) {
           openNoteIntoDraft(note, { updateHash: false });
           return;
@@ -628,14 +650,14 @@ const app = createApp({
           }
         }
 
-        await service.init(state.demoMode);
-        state.users = service.getUsers();
-
-        if (state.currentUser) {
-          showNotesView();
+        if (state.demoMode) {
+          const response = await fetch('/assets/data/users.json', { cache: 'no-store' });
+          if (!response.ok) throw new Error('Не удалось загрузить список демо-пользователей.');
+          state.users = await response.json();
         }
 
         state.ready = true;
+        if (state.currentUser) await showNotesView();
       } catch (err) {
         state.loadError = err.message || 'Ошибка загрузки';
       }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Tester\HttpAssert;
 
-require dirname(__DIR__) . '/bootstrap.php';
+require __DIR__ . '/bootstrap.php';
 
 withTestProject(static function (string $project): void {
     withTestServer($project, static function (string $baseUrl): void {

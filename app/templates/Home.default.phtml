@@ -65,6 +65,7 @@
               class="btn-icon user-chip__logout"
               title="Выйти из аккаунта"
               aria-label="Выйти из аккаунта"
+              :disabled="state.notesLoading || state.noteRequestPending"
               @click="logout">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -107,6 +108,7 @@
                 class="btn-icon user-chip__logout"
                 title="Выйти из аккаунта"
                 aria-label="Выйти из аккаунта"
+                :disabled="state.noteRequestPending"
                 @click="logout">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -262,6 +264,7 @@
               type="button"
               class="btn-icon mobile-editor-header__delete"
               aria-label="Удалить заметку"
+              :disabled="state.noteRequestPending"
               @click="deleteActiveNote()">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 6h18" />
@@ -282,6 +285,7 @@
               class="note-editor__title"
               placeholder="Название заметки"
               aria-label="Название заметки"
+              :readonly="state.noteRequestPending"
               :aria-invalid="Boolean(state.fieldErrors.title)"
               :aria-describedby="state.fieldErrors.title ? 'note-title-error' : null"
               maxlength="200">
@@ -314,6 +318,7 @@
               class="app-field note-editor__textarea"
               placeholder="Начните писать текст заметки..."
               aria-label="Текст заметки"
+              :readonly="state.noteRequestPending"
               :aria-invalid="Boolean(state.fieldErrors.content)"
               :aria-describedby="state.fieldErrors.content ? 'note-content-error' : null"></textarea>
             <div v-if="state.fieldErrors.content" id="note-content-error" class="field-error">[[ state.fieldErrors.content ]]</div>
@@ -334,6 +339,7 @@
                   :title="item.label"
                   :aria-label="item.label"
                   :aria-checked="state.draft.color === item.key"
+                  :disabled="state.noteRequestPending"
                   role="radio"
                   @click="state.draft.color = item.key"></button>
               </div>
@@ -357,6 +363,7 @@
                   :class="{ 'external-url-field__input--error': state.fieldErrors.external_url }"
                   placeholder="Внешняя ссылка (https://...)"
                   aria-label="Внешняя ссылка"
+                  :readonly="state.noteRequestPending"
                   :aria-invalid="Boolean(state.fieldErrors.external_url)"
                   :aria-describedby="state.fieldErrors.external_url ? 'note-url-error' : null">
               </div>
@@ -382,10 +389,10 @@
 
           <!-- Действия десктоп-редактора -->
           <div class="note-editor__actions">
-            <button type="button" class="app-button uk-button uk-button-primary" @click="saveNote">
+            <button type="button" class="app-button uk-button uk-button-primary" :disabled="state.noteRequestPending" @click="saveNote">
               Сохранить
             </button>
-            <button type="button" class="app-button uk-button uk-button-danger-outline" @click="deleteActiveNote()">
+            <button type="button" class="app-button uk-button uk-button-danger-outline" :disabled="state.noteRequestPending" @click="deleteActiveNote()">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 6h18" />
                 <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
@@ -399,7 +406,7 @@
 
           <!-- Нижняя фиксированная кнопка на смартфоне -->
           <div class="mobile-editor-footer">
-            <button type="button" class="app-button uk-button uk-button-primary mobile-editor-footer__save" @click="saveNote">
+            <button type="button" class="app-button uk-button uk-button-primary mobile-editor-footer__save" :disabled="state.noteRequestPending" @click="saveNote">
               Сохранить
             </button>
           </div>
@@ -414,8 +421,8 @@
       <p v-if="!state.currentUser && !state.signedOut" class="uk-margin-remove-top uk-margin-bottom">
         Войдите, чтобы открыть приложение.
       </p>
-      <button v-if="state.currentUser" type="button" class="app-button uk-button uk-button-primary" @click="showNotesView">
-        К заметкам
+      <button v-if="state.currentUser" type="button" class="app-button uk-button uk-button-primary" :disabled="state.notesLoading" @click="showNotesView">
+        [[ state.notesLoading ? 'Загружаем заметки…' : 'К заметкам' ]]
       </button>
       <button v-else type="button" class="app-button uk-button uk-button-primary" @click="openAuthModal">
         Войти в заметки
@@ -482,7 +489,7 @@
           </div>
         </div>
 
-        <button type="submit" class="app-button uk-button uk-button-primary uk-width-1-1">
+        <button type="submit" class="app-button uk-button uk-button-primary uk-width-1-1" :disabled="state.authPending">
           Войти
         </button>
       </form>

@@ -14,6 +14,8 @@ final class RouterFactory
         $router->addRoute('login', 'Auth:login');
         $router->addRoute('logout', 'Auth:logout');
         $router->addRoute('session', 'Auth:session');
+        $router->addRoute('api/notes', 'ApiNotes:collection');
+        $router->addRoute('api/notes/<id -?[1-9]\d*>', 'ApiNotes:item');
         $router->addRoute('', 'Home:default');
         $router->addRoute('notes', 'Home:default');
         $router->addRoute('notes/<id \d+>', 'Home:default');

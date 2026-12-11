@@ -24,6 +24,8 @@ assets:
 
 services:
     - App\RouterFactory::createRouter
+    - App\Note\DemoNoteRepository(%appDir%/Note/fixtures/notes.json)
+    - App\Presenters\ApiNotesPresenter
     - App\Presenters\HomePresenter(%demoMode%)
     - App\Presenters\AuthPresenter
     - App\Presenters\ErrorPresenter

@@ -16,7 +16,7 @@
     }
   },
   "scripts": {
-    "test": "@php vendor/bin/tester -C tests/Application"
+    "test": "@php vendor/bin/tester -C tests"
   },
   "config": {
     "platform": {

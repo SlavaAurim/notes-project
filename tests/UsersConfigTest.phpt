@@ -6,7 +6,7 @@ use Nette\Neon\Neon;
 use Nette\Utils\FileSystem;
 use Tester\Assert;
 
-require dirname(__DIR__) . '/bootstrap.php';
+require __DIR__ . '/bootstrap.php';
 
 withTestProject(static function (string $project): void {
     $configFile = $project . '/config/users.neon';
