@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "72df3ab8e96124e27717797c58d0664f",
+    "content-hash": "fcd0d66dc0b8937d183b24952b5210ea",
     "packages": [
         {
             "name": "latte/latte",
@@ -1755,7 +1755,8 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.2"
+        "php": "8.2 - 8.6",
+        "ext-intl": "*"
     },
     "platform-dev": {},
     "platform-overrides": {

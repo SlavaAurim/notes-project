@@ -18,12 +18,15 @@ withTestProject(static function (string $project): void {
             headers: ['X-Forwarded-For' => '192.0.2.1'] + $headers,
             body: $body,
         );
+
         $login = static fn(string $email, string $password): HttpAssert => $request(
             '/login',
             method: 'POST',
             headers: ['Content-Type' => 'application/json'],
             body: json_encode(['email' => $email, 'password' => $password], JSON_THROW_ON_ERROR),
         );
+
+        // Главная страница передаёт приложению пользователя и флаг деморежима.
         $expectHome = static function (array $initialSession, array $headers = []) use ($request): void {
             $request('/', headers: $headers)
                 ->expectCode(200)
@@ -34,8 +37,10 @@ withTestProject(static function (string $project): void {
                     return true;
                 });
         };
+
         $guest = ['authenticated' => false, 'user' => null];
 
+        // Без конфига пользователей открывается гостевая страница, а вход возвращает 503.
         $expectHome(['user' => null, 'demoMode' => false]);
         $request('/session')
             ->expectCode(401)
@@ -45,18 +50,21 @@ withTestProject(static function (string $project): void {
             ->expectCode(503)
             ->expectBody(contains: 'Пользователи не настроены');
 
+        // Маршруты входа, выхода и сессии возвращают 405 и указывают допустимый метод.
         foreach (['login' => ['GET', 'POST'], 'logout' => ['GET', 'POST'], 'session' => ['POST', 'GET']] as $route => [$method, $allow]) {
             $request('/' . $route, method: $method)
                 ->expectCode(405)
                 ->expectHeader('Allow', $allow);
         }
 
+        // В деморежиме ответ привязывает ошибку входа к email или паролю.
         expectUsersCommandSuccess($project, 'init');
         $expectHome(['user' => null, 'demoMode' => true]);
         $login('unknown@example.com', 'demo123')->expectCode(401)->expectBody(contains: '"field":"email"');
         $login('user@example.com', 'wrong')->expectCode(401)->expectBody(contains: '"field":"password"');
         $login('user@example.com', '')->expectCode(422)->expectBody(contains: '"field":"password"');
 
+        // Все демопользователи входят с email в верхнем регистре и получают свою роль и cookie сессии.
         $demoUsers = [
             ['admin@example.com', 'admin123', 'Администратор', 'admin'],
             ['anna@example.com', 'anna123', 'Анна', 'user'],
@@ -79,6 +87,7 @@ withTestProject(static function (string $project): void {
                 ->expectBody(static fn(string $body): bool => json_decode($body, true, flags: JSON_THROW_ON_ERROR) === ['user' => $user]);
         }
 
+        // Проверяем данные последнего вошедшего пользователя на главной и в /session.
         $expectHome(['user' => $user, 'demoMode' => true], $cookieHeader);
         $request('/session', headers: $cookieHeader)
             ->expectCode(200)
@@ -86,15 +95,19 @@ withTestProject(static function (string $project): void {
                 'authenticated' => true,
                 'user' => $user,
             ]);
+
+        // Выход завершает сессию, и прежняя cookie больше не даёт к ней доступ.
         $request('/logout', method: 'POST', headers: $cookieHeader)
             ->expectCode(200)
             ->expectBody('{"ok":true}');
         $request('/session', headers: $cookieHeader)->expectCode(401);
 
-        // Контейнер уже собран. Изменения CLI должны работать на том же сервере.
+        // Сервер подхватывает новый пароль после команды CLI без пересборки контейнера.
         expectUsersCommandSuccess($project, 'password', 'USER@EXAMPLE.COM', '--password=updated-demo');
         $login('user@example.com', 'demo123')->expectCode(401);
         $login('user@example.com', 'updated-demo')->expectCode(200);
+
+        // Удалённый пользователь теряет доступ. После удаления всех учётных записей вход возвращает 503.
         expectUsersCommandSuccess($project, 'remove', 'user@example.com');
         $login('user@example.com', 'updated-demo')->expectCode(401)->expectBody(contains: '"field":"email"');
         expectUsersCommandSuccess($project, 'remove', 'admin@example.com');
@@ -102,7 +115,7 @@ withTestProject(static function (string $project): void {
         $expectHome(['user' => null, 'demoMode' => true]);
         $login('anna@example.com', 'anna123')->expectCode(503);
 
-        // Ручная правка в рабочем режиме по инструкции из README.
+        // После ручной правки конфига флаг деморежима обновляется при очистке кеша.
         FileSystem::write($project . '/config/users.neon', Neon::encode([
             'parameters' => ['demoMode' => false],
             'security' => ['users' => ['Local@example.com' => 'plain-demo']],
@@ -110,6 +123,8 @@ withTestProject(static function (string $project): void {
         $expectHome(['user' => null, 'demoMode' => true]);
         FileSystem::delete($project . '/temp/cache/nette.configurator');
         $expectHome(['user' => null, 'demoMode' => false]);
+
+        // Пользователь из рабочего конфига может войти с указанным паролем.
         $login('local@example.com', 'plain-demo')->expectCode(200)->expectBody(contains: 'Local@example.com');
     });
 });

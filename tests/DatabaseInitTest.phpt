@@ -11,6 +11,7 @@ withTestProject(static function (string $project): void {
     $databasePath = realpath($project) . '/data/notes.sqlite';
     $initialize = static fn (): array => runProjectCommand($project, 'bin/init-db.php');
 
+    // Первый запуск создаёт файл SQLite с пустой таблицей заметок.
     $result = $initialize();
     Assert::same(0, $result['code'], $result['error']);
     Assert::contains($databasePath, $result['output']);
@@ -19,6 +20,7 @@ withTestProject(static function (string $project): void {
     $database = new PDO('sqlite:' . $databasePath);
     Assert::same(0, (int) $database->query('SELECT COUNT(*) FROM notes')->fetchColumn());
 
+    // Добавляем запись, чтобы проверить её сохранность при повторном запуске.
     $note = [
         'user_id' => 42,
         'title' => 'Ёлка',
@@ -36,6 +38,7 @@ withTestProject(static function (string $project): void {
     $id = (int) $database->lastInsertId();
     $insert = $database = null;
 
+    // Повторный запуск проходит успешно и оставляет файл и запись прежними.
     $originalHash = hash_file('sha256', $databasePath);
     $result = $initialize();
     Assert::same(0, $result['code'], $result['error']);
@@ -46,6 +49,7 @@ withTestProject(static function (string $project): void {
         $database->query('SELECT * FROM notes')->fetch(PDO::FETCH_ASSOC),
     );
 
+    // Отсутствующий индекс приводит к ошибке схемы. Содержимое файла сохраняется.
     $database->exec('DROP INDEX notes_user_updated');
     $database = null;
     $incompatibleHash = hash_file('sha256', $databasePath);
@@ -55,6 +59,7 @@ withTestProject(static function (string $project): void {
     Assert::contains($databasePath, $result['error']);
     Assert::same($incompatibleHash, hash_file('sha256', $databasePath));
 
+    // Для повреждённого файла команда сообщает об ошибке SQLite и оставляет его на месте.
     $corrupted = 'Повреждённый файл';
     FileSystem::write($databasePath, $corrupted);
     $result = $initialize();

@@ -1,6 +1,5 @@
-import { PALETTE, normalizeSearch } from './format.js';
+import { normalizeSearch } from './format.js';
 
-const VALID_COLORS = new Set(PALETTE.map((c) => c.key));
 const NOTES_PATH = '/api/notes';
 
 async function request(path, { method = 'GET', fields } = {}) {
@@ -20,8 +19,13 @@ async function request(path, { method = 'GET', fields } = {}) {
 
 // Сервер читает исходные заметки. Успешные демо-команды меняют копию в текущей вкладке.
 export class NotesApi {
+  #validColors;
   notes = null;
   nextId = -1;
+
+  constructor(validColors) {
+    this.#validColors = validColors;
+  }
 
   async load() {
     if (this.notes !== null) return;
@@ -89,7 +93,7 @@ export class NotesApi {
       fields.content = 'Текст не должен превышать 50 000 символов';
     }
 
-    if (!VALID_COLORS.has(color)) {
+    if (!this.#validColors.has(color)) {
       fields.color = 'Выбран недопустимый цвет';
     }
 

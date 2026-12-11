@@ -1,5 +1,5 @@
 /* ==========================================================================
-   1. Токены темы и пастельная палитра
+   1. Токены темы
    ========================================================================== */
 :root {
   --bg-page: #f7f6f3;
@@ -20,25 +20,6 @@
   --header-height: 68px;
   --sidebar-width: 360px;
   --editor-padding-x: 40px;
-
-  /* 8 пастельных цветов для карточек заметок */
-  --note-default: #ffffff;
-  --note-pastel-1: #fde8d7;
-  /* Мягкий персиковый */
-  --note-pastel-2: #fadce6;
-  /* Нежно-розовый */
-  --note-pastel-3: #e8e0f8;
-  /* Пастельно-лавандовый */
-  --note-pastel-4: #dceefb;
-  /* Небесно-голубой */
-  --note-pastel-5: #dcf5e7;
-  /* Мятно-салатовый */
-  --note-pastel-6: #faf3cc;
-  /* Лимонно-кремовый */
-  --note-pastel-7: #d8f3f2;
-  /* Светло-бирюзовый */
-  --note-pastel-8: #eae6df;
-  /* Тёплый песочный */
 }
 
 /* ==========================================================================
@@ -455,7 +436,7 @@ body {
 
 .note-card {
   position: relative;
-  background-color: var(--note-default);
+  background-color: var(--note-color, var(--bg-surface));
   padding: 15px 17px;
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.15s ease, box-shadow 0.15s ease;
@@ -474,43 +455,6 @@ body {
 
 .note-card--active:hover {
   border-color: var(--accent);
-}
-
-/* Пастельные фоны карточек */
-.note-card--default {
-  background-color: var(--note-default);
-}
-
-.note-card--pastel-1 {
-  background-color: var(--note-pastel-1);
-}
-
-.note-card--pastel-2 {
-  background-color: var(--note-pastel-2);
-}
-
-.note-card--pastel-3 {
-  background-color: var(--note-pastel-3);
-}
-
-.note-card--pastel-4 {
-  background-color: var(--note-pastel-4);
-}
-
-.note-card--pastel-5 {
-  background-color: var(--note-pastel-5);
-}
-
-.note-card--pastel-6 {
-  background-color: var(--note-pastel-6);
-}
-
-.note-card--pastel-7 {
-  background-color: var(--note-pastel-7);
-}
-
-.note-card--pastel-8 {
-  background-color: var(--note-pastel-8);
 }
 
 .note-card__header {

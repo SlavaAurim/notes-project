@@ -1,5 +1,4 @@
 import {
-  PALETTE,
   formatRelativeDate,
   formatEditorDate,
   formatFullDate,
@@ -9,7 +8,9 @@ import { NotesApi } from './notesApi.js';
 
 const { createApp, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } = window.Vue;
 
-const service = new NotesApi();
+const palette = JSON.parse(document.getElementById('note-colors').textContent);
+const colorsByKey = new Map(palette.map(({ key, hex }) => [key, hex]));
+const service = new NotesApi(colorsByKey);
 
 function emptyDraft() {
   return {
@@ -237,10 +238,8 @@ const app = createApp({
 
     // Цвет карточки в списке: для активной заметки сразу показываем цвет из редактора
     function getCardColor(note) {
-      if (!state.isCreating && state.selectedId === note.id) {
-        return state.draft.color || 'default';
-      }
-      return note.color || 'default';
+      const key = !state.isCreating && state.selectedId === note.id ? state.draft.color : note.color;
+      return colorsByKey.get(key) ?? colorsByKey.get('default');
     }
 
     function refreshList(resetLimit = false) {
@@ -677,7 +676,7 @@ const app = createApp({
     });
 
     return {
-      PALETTE,
+      palette,
       state,
       showNotes,
       isDirty,

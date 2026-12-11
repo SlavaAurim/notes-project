@@ -22,9 +22,15 @@ security:
 assets:
     baseUrl: /
 
+database:
+    dsn: 'sqlite:%appDir%/../data/notes.sqlite'
+    options:
+        lazy: true
+
 services:
     - App\RouterFactory::createRouter
     - App\Note\DemoNoteRepository(%appDir%/Note/fixtures/notes.json)
+    - App\Note\NoteRepository
     - App\Presenters\ApiNotesPresenter
     - App\Presenters\HomePresenter(%demoMode%)
     - App\Presenters\AuthPresenter

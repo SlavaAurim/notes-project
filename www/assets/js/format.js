@@ -1,16 +1,4 @@
-// Утилиты форматирования и палитра цветов
-
-export const PALETTE = [
-  { key: 'default', label: 'Без цвета (белый)', hex: '#FFFFFF' },
-  { key: 'pastel-1', label: 'Мягкий персиковый', hex: '#FDE8D7' },
-  { key: 'pastel-2', label: 'Нежно-розовый', hex: '#FADCE6' },
-  { key: 'pastel-3', label: 'Пастельно-лавандовый', hex: '#E8E0F8' },
-  { key: 'pastel-4', label: 'Небесно-голубой', hex: '#DCEEFB' },
-  { key: 'pastel-5', label: 'Мятно-салатовый', hex: '#DCF5E7' },
-  { key: 'pastel-6', label: 'Лимонно-кремовый', hex: '#FAF3CC' },
-  { key: 'pastel-7', label: 'Светло-бирюзовый', hex: '#D8F3F2' },
-  { key: 'pastel-8', label: 'Тёплый песочный', hex: '#EAE6DF' }
-];
+// Утилиты форматирования и поиска
 
 const timeFmt = new Intl.DateTimeFormat('ru-RU', {
   hour: '2-digit',

@@ -4,6 +4,7 @@
   "type": "project",
   "require": {
     "php": "8.2 - 8.6",
+    "ext-intl": "*",
     "nette/assets": "^1.0",
     "nette/nette": "v3.*"
   },

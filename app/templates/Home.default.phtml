@@ -1,5 +1,7 @@
 <?php
 
+use App\Note\NoteColor;
+
 /**
  * @var Nette\Assets\Registry $assets
  * @var array{email: string, name: string, role: string}|null $currentUser
@@ -8,6 +10,7 @@
 ?>
 
 <script id="initial-session" type="application/json"><?= json_encode(['user' => $currentUser ?? null, 'demoMode' => $demoMode ?? false], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
+<script id="note-colors" type="application/json"><?= json_encode(NoteColor::options(), JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) ?></script>
 
 <div id="app" v-cloak>
   <!-- Экран ошибки загрузки -->
@@ -184,10 +187,8 @@
             v-for="note in state.notes"
             :key="note.id"
             class="app-card note-card"
-            :class="[
-                'note-card--' + getCardColor(note),
-                { 'note-card--active': !state.isCreating && state.selectedId === note.id }
-              ]"
+            :class="{ 'note-card--active': !state.isCreating && state.selectedId === note.id }"
+            :style="{ '--note-color': getCardColor(note) }"
             @click="selectNote(note)">
             <div class="note-card__header">
               <h2 class="note-card__title">
@@ -330,7 +331,7 @@
               <span class="note-toolbar__label">Цвет</span>
               <div class="color-palette" role="radiogroup" aria-label="Цвет заметки">
                 <button
-                  v-for="item in PALETTE"
+                  v-for="item in palette"
                   :key="item.key"
                   type="button"
                   class="color-swatch"
