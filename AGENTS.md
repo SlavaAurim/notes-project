@@ -16,7 +16,7 @@
 - `www/assets/js/app.js` — состояние и поведение SPA-приложения 
 - `www/assets/js/format.js` — даты, палитра и утилиты поиска.
 - `www/assets/js/notesApi.js` — клиент API и список заметок в памяти вкладки. Сервер читает демо-заметки из `app/Note/fixtures/notes.json`. `www/assets/data/users.json` используется для кнопок демо-входа.
-- Nette обслуживает страницы, вход по сессии и демо-API заметок через `app/Presenters/ApiNotesPresenter.php`. Контракт описан в `openapi.yaml`. Тесты находятся в `tests/`, запуск описан в README. Для SQLite есть заготовки в `app/`, `config/` и `bin/`.
+- Nette обслуживает страницы, вход по сессии и демо-API заметок через `app/Presenters/ApiNotesPresenter.php`. Контракт описан в `openapi.yaml`. Тесты находятся в `tests/`, запуск описан в README. `bin/init-db.php` создаёт `data/notes.sqlite` по схеме `bin/schema.sql` и проверяет базу при повторном запуске.
 - В `.work_files/` хранятся рабочие заметки и черновики разарботчика, там есть два варианта ТЗ (`tz-claude.md`, `tz-gemini.md`) и черновики README. Если папка доступна, читай только разделы по задаче. Если планы расходятся с кодом или друг с другом и от выбора зависит изменение, спроси пользователя.
 
 ## Фронтенд

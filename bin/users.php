@@ -134,8 +134,10 @@ function loadConfig(string $configFile): array
  */
 function saveConfig(string $configFile, array $config): void
 {
+    $config['parameters']['lastUserId'] = lastUserId($config);
     $mode = is_file($configFile) ? fileperms($configFile) & 0777 : 0666 & ~umask();
-    FileSystem::writeAtomic($configFile, Neon::encode($config, blockMode: true), mode: $mode);
+    $comment = '# Не меняйте и не переиспользуйте назначенные ID пользователей. К ним привязаны заметки.';
+    FileSystem::writeAtomic($configFile, $comment . "\n" . Neon::encode($config, blockMode: true), mode: $mode);
 
     $cacheDir = dirname($configFile, 2) . '/temp/cache/nette.configurator';
     try {
@@ -224,6 +226,42 @@ function findUserKey(array $users, string $email): ?string
     return $found;
 }
 
+/** @param array<string, mixed> $config */
+function lastUserId(array $config): int
+{
+    $lastId = $config['parameters']['lastUserId'] ?? 0;
+    if (!is_int($lastId) || $lastId < 0) {
+        throw new RuntimeException('Параметр lastUserId должен быть неотрицательным целым числом.');
+    }
+
+    $seenIds = [];
+    foreach ($config['security']['users'] ?? [] as $email => $user) {
+        $id = $user['data']['id'] ?? null;
+        if ($id === null) {
+            continue;
+        }
+        if (!is_int($id) || $id < 1) {
+            throw new RuntimeException("ID пользователя $email должен быть положительным целым числом.");
+        }
+        if (isset($seenIds[$id])) {
+            throw new RuntimeException("ID $id назначен нескольким пользователям.");
+        }
+        $seenIds[$id] = true;
+        $lastId = max($lastId, $id);
+    }
+
+    return $lastId;
+}
+
+function nextUserId(int $lastId): int
+{
+    if ($lastId === PHP_INT_MAX) {
+        throw new RuntimeException('Исчерпаны числовые ID пользователей.');
+    }
+
+    return $lastId + 1;
+}
+
 /**
  * @param list<string> $args
  */
@@ -238,9 +276,23 @@ function cmdInit(string $configFile, array $args): void
 
     $passwords = new Passwords;
     $config = Neon::decodeFile(dirname($configFile) . '/users.example.neon');
+    $previousConfig = loadConfig($configFile);
+    $previousUsers = $previousConfig['security']['users'] ?? [];
+    $lastId = lastUserId($previousConfig);
+    $hasAssignedIds = $lastId > 0;
     foreach ($config['security']['users'] as $email => $user) {
+        if ($hasAssignedIds) {
+            $previousKey = findUserKey($previousUsers, $email);
+            $id = $previousKey === null ? null : ($previousUsers[$previousKey]['data']['id'] ?? null);
+            if ($id === null) {
+                $lastId = nextUserId($lastId);
+                $id = $lastId;
+            }
+            $config['security']['users'][$email]['data']['id'] = $id;
+        }
         $config['security']['users'][$email]['password'] = $passwords->hash($user['password']);
     }
+    $config['parameters']['lastUserId'] = max($config['parameters']['lastUserId'], $lastId);
 
     saveConfig($configFile, $config);
     echo 'Создан config/users.neon с 3 демо-пользователями (demoMode: true).' . PHP_EOL;
@@ -296,6 +348,7 @@ function cmdSet(string $configFile, array $args): void
     $existing['password'] = $passwordHash;
     $existing['roles'] = $roles;
     $existing['data']['name'] = $name;
+    $existing['data']['id'] ??= nextUserId(lastUserId($config));
     $key = $existingKey ?? $email;
     $config['security']['users'][$key] = $existing;
 
@@ -378,6 +431,7 @@ function cmdRemove(string $configFile, array $args): void
         throw new RuntimeException("Пользователь $email не найден в config/users.neon.");
     }
 
+    $config['parameters']['lastUserId'] = lastUserId($config);
     unset($config['security']['users'][$key]);
     saveConfig($configFile, $config);
     echo "Пользователь $key удалён." . PHP_EOL;

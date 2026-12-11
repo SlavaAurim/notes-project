@@ -30,14 +30,20 @@ function withTestProject(Closure $test): void
 /** @return array{code: int, output: string, error: string} */
 function runUsersCommand(string $project, string ...$args): array
 {
+    return runProjectCommand($project, 'bin/users.php', ...$args);
+}
+
+/** @return array{code: int, output: string, error: string} */
+function runProjectCommand(string $project, string $script, string ...$args): array
+{
     $process = proc_open(
-        [PHP_BINARY, 'bin/users.php', ...$args],
+        [PHP_BINARY, $script, ...$args],
         [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
         $pipes,
         $project,
     );
     if ($process === false) {
-        throw new RuntimeException('Не удалось запустить bin/users.php.');
+        throw new RuntimeException("Не удалось запустить $script.");
     }
 
     [$stdout, $stderr] = [$pipes[1], $pipes[2]];

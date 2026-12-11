@@ -1,7 +1,9 @@
 parameters:
     demoMode: true
+    lastUserId: 3
 
 # Демо-пароли для локального запуска. Команда php bin/users.php init сохраняет их хеши.
+# Не меняйте и не переиспользуйте назначенные ID пользователей. К ним привязаны заметки.
 security:
     users:
         user@example.com:
@@ -9,16 +11,19 @@ security:
             roles:
                 - user
             data:
+                id: 1
                 name: Вячеслав
         admin@example.com:
             password: admin123
             roles:
                 - admin
             data:
+                id: 2
                 name: Администратор
         anna@example.com:
             password: anna123
             roles:
                 - user
             data:
+                id: 3
                 name: Анна
