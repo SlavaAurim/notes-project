@@ -12,14 +12,17 @@ use Nette\Database\Connection;
 use Nette\Database\Row;
 use Nette\Security\SimpleIdentity;
 use Nette\Security\User;
+use Nette\Utils\Strings;
 use Pdo\Sqlite;
 use RuntimeException;
+use Transliterator;
 use WeakMap;
 
 final class NoteRepository
 {
     private const COLUMNS = 'id, user_id, title, content, color, external_url, created_at, updated_at';
     private const DATE_FORMAT = 'Y-m-d\TH:i:s\Z';
+    private const WORD_CHARACTER = '[\p{L}\p{M}\p{N}]';
 
     public function __construct(
         private readonly Connection $connection,
@@ -27,8 +30,13 @@ final class NoteRepository
     ) {}
 
     /** @return array{items: list<Note>, total: int, has_more: bool} */
-    public function list(int $limit = 20, int $offset = 0, string $sort = 'updated_at', ?string $order = null): array
-    {
+    public function list(
+        int $limit = 20,
+        int $offset = 0,
+        string $sort = 'updated_at',
+        ?string $order = null,
+        ?string $query = null,
+    ): array {
         $userId = $this->requireUserId();
         if ($limit < 1 || $limit > 100 || $offset < 0) {
             throw new InvalidArgumentException('Укажите limit от 1 до 100 и неотрицательный offset.');
@@ -49,14 +57,23 @@ final class NoteRepository
             $this->registerTitleCollation();
         }
 
-        return $this->connection->transaction(function (Connection $connection) use ($userId, $column, $direction, $limit, $offset): array {
-            $total = (int) $connection->fetchField('SELECT COUNT(*) FROM notes WHERE user_id = ?', $userId);
+        $where = 'user_id = ?';
+        $params = [$userId];
+        $query = Strings::trim($query ?? '');
+        if ($query !== '') {
+            $this->registerSearchFunction();
+            $query = self::normalizeSearchText($query);
+            $where .= ' AND (note_matches(search_title, title, ?) OR note_matches(search_content, content, ?))';
+            $params[] = $query;
+            $params[] = $query;
+        }
+
+        return $this->connection->transaction(function (Connection $connection) use ($where, $params, $column, $direction, $limit, $offset): array {
+            $total = (int) $connection->fetchField("SELECT COUNT(*) FROM notes WHERE $where", ...$params);
             $rows = $connection->fetchAll(
-                'SELECT ' . self::COLUMNS . " FROM notes WHERE user_id = ?
+                'SELECT ' . self::COLUMNS . " FROM notes WHERE $where
                 ORDER BY $column $direction, id $direction LIMIT ? OFFSET ?",
-                $userId,
-                $limit,
-                $offset,
+                ...[...$params, $limit, $offset],
             );
             $items = array_map(self::hydrate(...), $rows);
 
@@ -79,8 +96,8 @@ final class NoteRepository
         return $this->connection->transaction(function (Connection $connection) use ($userId, $title, $content, $color, $externalUrl): Note {
             $now = gmdate(self::DATE_FORMAT);
             $connection->query(
-                'INSERT INTO notes (user_id, title, content, color, external_url, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)',
+                'INSERT INTO notes (user_id, title, content, color, external_url, created_at, updated_at, search_title, search_content)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 $userId,
                 $title,
                 $content,
@@ -88,6 +105,8 @@ final class NoteRepository
                 $externalUrl,
                 $now,
                 $now,
+                self::normalizeSearchText($title),
+                self::normalizeSearchText($content),
             );
 
             return $this->findOwned($userId, (int) $connection->getInsertId())
@@ -102,13 +121,15 @@ final class NoteRepository
 
         return $this->connection->transaction(function (Connection $connection) use ($userId, $id, $title, $content, $color, $externalUrl): ?Note {
             $result = $connection->query(
-                'UPDATE notes SET title = ?, content = ?, color = ?, external_url = ?, updated_at = ?
+                'UPDATE notes SET title = ?, content = ?, color = ?, external_url = ?, updated_at = ?, search_title = ?, search_content = ?
                 WHERE id = ? AND user_id = ?',
                 $title,
                 $content,
                 $color->value,
                 $externalUrl,
                 gmdate(self::DATE_FORMAT),
+                self::normalizeSearchText($title),
+                self::normalizeSearchText($content),
                 $id,
                 $userId,
             );
@@ -171,6 +192,66 @@ final class NoteRepository
         if ($this->connection->fetchField('SELECT 1 FROM notes WHERE id = ?', $id) !== null) {
             throw new NoteAccessDeniedException('Изменять или удалять заметку может только её владелец.');
         }
+    }
+
+    private static function normalizeSearchText(string $text): string
+    {
+        static $lowercase = null;
+
+        $lowercase ??= Transliterator::create('Any-Lower')
+            ?? throw new RuntimeException('Не удалось настроить нормализацию текста для поиска.');
+        $normalized = $lowercase->transliterate($text);
+
+        return str_replace('ё', 'е', $normalized === false ? $text : $normalized);
+    }
+
+    private static function matchesSearch(string $searchText, string $text, string $query): int
+    {
+        if ($searchText === '' && $text !== '') {
+            // Запись могла быть создана до заполнения поисковых полей.
+            $searchText = self::normalizeSearchText($text);
+        }
+        if (preg_match('~\A' . self::WORD_CHARACTER . '~u', $query) !== 1) {
+            // Начальный знак запроса уже отделяет первое слово от предыдущего текста.
+            return (int) str_contains($searchText, $query);
+        }
+
+        $offset = 0;
+        while (($position = strpos($searchText, $query, $offset)) !== false) {
+            // Берём до четырёх байт и убираем неполный символ UTF-8 в начале среза.
+            $preceding = substr($searchText, max(0, $position - 4), min(4, $position));
+            $preceding = ltrim($preceding, "\x80..\xBF");
+            if (preg_match('~' . self::WORD_CHARACTER . '\z~u', $preceding) !== 1) {
+                return 1;
+            }
+
+            $offset = $position + 1;
+        }
+
+        return 0;
+    }
+
+    private function registerSearchFunction(): void
+    {
+        static $registered = new WeakMap();
+
+        $pdo = $this->connection->getPdo();
+        if (isset($registered[$pdo])) {
+            return;
+        }
+
+        $match = self::matchesSearch(...);
+        if ($pdo instanceof Sqlite) {
+            $success = $pdo->createFunction('note_matches', $match, 3);
+        } else {
+            // Nette создаёт базовый PDO, для которого SQLite предоставляет старый метод.
+            $success = @$pdo->sqliteCreateFunction('note_matches', $match, 3);
+        }
+        if (!$success) {
+            throw new RuntimeException('Не удалось настроить поиск заметок SQLite.');
+        }
+
+        $registered[$pdo] = true;
     }
 
     private function registerTitleCollation(): void
