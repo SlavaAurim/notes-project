@@ -1,5 +1,5 @@
 parameters:
-    demoMode: false
+    demoMode: true
     lastUserId: 3
 
 # Демо-пароли для локального запуска. Команда php bin/users.php init сохраняет их хеши.

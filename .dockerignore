@@ -1,0 +1,14 @@
+.git
+.gitignore
+.work_files
+.agents
+AGENTS.md
+temp/*
+!temp/.gitkeep
+logs/*
+!logs/.gitignore
+data/*.sqlite
+data/*.sqlite-*
+config/users.neon
+screenshots
+*.zip

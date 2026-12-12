@@ -18,11 +18,12 @@ paths:
       parameters:
         - name: q
           in: query
-          description: Поиск по строке с начала слова по полю заголовка или контента. Регистр не учитывается, «ё» и «е» равнозначны.
+          description: Поиск по подстроке от начала любого слова по заголовку или тексту заметки. Регистр не учитывается, «ё» и «е» равнозначны.
           schema:
             type: string
         - name: sort
           in: query
+          description: Поле сортировки (`updated_at` — по дате изменения, `title` — по заголовку с учётом русского алфавита).
           schema:
             type: string
             enum: [updated_at, title]
@@ -132,7 +133,7 @@ components:
             $ref: "#/components/schemas/NoteFields"
   responses:
     SavedNote:
-      description: Сохранённая заметка с постоянным ID и датами в UTC
+      description: Сохранённая заметка с постоянным ID и датами в UTC (ISO-8601, YYYY-MM-DDTHH:MM:SSZ)
       content:
         application/json:
           schema:
@@ -162,7 +163,7 @@ components:
   schemas:
     NoteFields:
       type: object
-      required: [title, content, color, external_url]
+      required: [title, content, color]
       properties:
         title:
           type: string
@@ -170,7 +171,7 @@ components:
           maxLength: 200
         content:
           type: string
-          maxLength: 20000
+          maxLength: 50000
         color:
           type: string
           enum:
@@ -190,7 +191,7 @@ components:
           format: uri
           maxLength: 2048
           nullable: true
-          description: HTTP/HTTPS-ссылка или null
+          description: Необязательная HTTP/HTTPS-ссылка или null
     Note:
       allOf:
         - $ref: "#/components/schemas/NoteFields"
@@ -206,9 +207,11 @@ components:
             created_at:
               type: string
               format: date-time
+              description: Дата создания в UTC (ISO-8601, YYYY-MM-DDTHH:MM:SSZ)
             updated_at:
               type: string
               format: date-time
+              description: Дата последнего изменения в UTC (ISO-8601, YYYY-MM-DDTHH:MM:SSZ)
     NotePage:
       type: object
       required: [items, total, has_more]
